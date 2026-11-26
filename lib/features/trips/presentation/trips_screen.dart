@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/services/backend.dart';
 import '../../../core/widgets/common.dart';
+import '../../auth/presentation/profile_screen.dart';
 import 'trip_screen.dart';
 
 Future<bool> editTrip(
@@ -75,39 +76,12 @@ class _TripsScreenState extends State<TripsScreen> {
     }
   }
 
-  Future<void> profile() async {
-    try {
-      final row = await widget.backend.client
-          .from('profiles')
-          .select('display_name')
-          .eq('id', widget.backend.user)
-          .single();
-      if (!mounted) return;
-      var name = row['display_name'] as String;
-      await openForm(
-        context,
-        'Mi perfil',
-        [
-          textField(
-            'Nombre visible',
-            name,
-            (v) => name = v,
-            validator: (value) =>
-                requiredText(value) ??
-                (value!.trim().length > 80 ? 'Máximo 80 caracteres' : null),
-          ),
-        ],
-        () async {
-          await widget.backend.client
-              .from('profiles')
-              .update({'display_name': name.trim()})
-              .eq('id', widget.backend.user);
-        },
-      );
-    } catch (error) {
-      if (mounted) showMessage(context, errorText(error));
-    }
-  }
+  Future<void> profile() => Navigator.push<void>(
+    context,
+    MaterialPageRoute(
+      builder: (_) => ProfileScreen(backend: widget.backend),
+    ),
+  );
 
   Future<void> accept() async {
     var code = '';
