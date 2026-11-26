@@ -1,0 +1,37 @@
+name: viaje_en_comun
+description: Aplicación móvil para organizar viajes compartidos.
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.14.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  supabase_flutter: ^2.8.0
+  intl: any
+  file_picker: ^8.1.7
+  url_launcher: ^6.3.0
+  material_ui: ^1.11.1
+  web: ^1.1.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/lisboa.jpg
+  fonts:
+    - family: DMSans
+      fonts:
+        - asset: assets/fonts/DMSans.ttf
+    - family: DMSerif
+      fonts:
+        - asset: assets/fonts/DMSerifText-Regular.ttf

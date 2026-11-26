@@ -1,0 +1,50 @@
+name: Publicar en GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/configure-pages@v5
+        id: pages
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+      - name: Compilar Flutter Web
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ vars.SUPABASE_KEY }}
+        run: |
+          if [[ -z "$SUPABASE_URL" || "$SUPABASE_KEY" != sb_publishable_* ]]; then
+            echo "::error::Configura SUPABASE_URL y una clave publicable de Supabase en SUPABASE_KEY."
+            exit 1
+          fi
+          flutter pub get --enforce-lockfile
+          flutter build web --release --no-pub \
+            --base-href "${BASE_PATH%/}/" \
+            --dart-define="SUPABASE_URL=$SUPABASE_URL" \
+            --dart-define="SUPABASE_KEY=$SUPABASE_KEY"
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: build/web
+      - uses: actions/deploy-pages@v4
+        id: deployment

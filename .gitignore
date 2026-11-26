@@ -1,0 +1,28 @@
+# Dart / Flutter
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+build/
+
+# IDE
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+
+# Platform generated local files
+android/local.properties
+macos/Pods/
+ios/Pods/
+
+# Secrets
+.env
+.env.*
+supabase/.env
+supabase/functions/**/.env
+
+# OS
+.DS_Store
+Thumbs.db

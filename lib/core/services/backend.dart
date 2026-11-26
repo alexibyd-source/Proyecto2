@@ -1,0 +1,167 @@
+import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'upload_native.dart' if (dart.library.js_interop) 'upload_web.dart';
+
+typedef RowData = Map<String, dynamic>;
+const backendUrl = String.fromEnvironment('SUPABASE_URL');
+const publishableKey = String.fromEnvironment('SUPABASE_KEY');
+String get authRedirect =>
+    kIsWeb ? Uri.base.resolve('./').toString() : 'viajeencomun://auth/callback';
+const documentBucket = 'trip-documents';
+
+class Backend {
+  SupabaseClient get client => Supabase.instance.client;
+  bool get preview => false;
+  String get user => client.auth.currentUser!.id;
+
+  Future<dynamic> rpc(String name, RowData parameters) =>
+      client.rpc<dynamic>(name, params: parameters);
+
+  Future<List<RowData>> trips() async {
+    final rows = await client
+        .from('trip_members')
+        .select('role,trips!inner(*)')
+        .eq('user_id', user)
+        .order('start_date', referencedTable: 'trips');
+    final trips = rows
+        .map(
+          (row) => <String, dynamic>{
+            ...row['trips'] as RowData,
+            'role': row['role'],
+          },
+        )
+        .toList();
+    trips.sort(
+      (a, b) =>
+          (a['start_date'] as String).compareTo(b['start_date'] as String),
+    );
+    return trips;
+  }
+
+  Future<RowData> trip(String id) async {
+    final row = await client
+        .from('trip_members')
+        .select('role,trips!inner(*)')
+        .eq('user_id', user)
+        .eq('trip_id', id)
+        .single();
+    return {...row['trips'] as RowData, 'role': row['role']};
+  }
+
+  Future<List<RowData>> members(String id) => client
+      .from('trip_members')
+      .select('user_id,role,profiles!inner(display_name)')
+      .eq('trip_id', id)
+      .order('joined_at');
+
+  Future<List<RowData>> invites(String id) => client
+      .from('trip_invitations')
+      .select('id,email,role,expires_at,revoked_at,used_at')
+      .eq('trip_id', id)
+      .order('expires_at', ascending: false);
+
+  Future<List<RowData>> activities(String id) => client
+      .from('activities')
+      .select()
+      .eq('trip_id', id)
+      .order('date')
+      .order('start_time');
+
+  Future<List<RowData>> expenses(String id) => client
+      .from('expenses')
+      .select('*,expense_splits(user_id,amount_cents,position)')
+      .eq('trip_id', id)
+      .order('date', ascending: false);
+
+  Future<List<RowData>> documents(String id) => client
+      .from('trip_documents')
+      .select()
+      .eq('trip_id', id)
+      .order('created_at', ascending: false);
+
+  String documentPath(String trip, String extension) {
+    final random = Random.secure();
+    final id = List.generate(
+      16,
+      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
+    return '$trip/$user/$id.$extension';
+  }
+
+  Future<void> upload(
+    String path,
+    Uint8List bytes,
+    String mime,
+    void Function(double) progress,
+  ) async {
+    final session = client.auth.currentSession;
+    if (session == null) {
+      throw const AuthException(
+        'Tu sesión ha caducado. Vuelve a identificarte.',
+        code: 'session_not_found',
+      );
+    }
+    final endpoint = Uri.parse(backendUrl)
+        .resolve('/storage/v1/object/$documentBucket/$path');
+    final status = await uploadBytes(
+      endpoint,
+      {
+        'apikey': publishableKey,
+        'Authorization': 'Bearer ${session.accessToken}',
+        'Content-Type': mime,
+      },
+      bytes,
+      (value) => progress(value * .95),
+    );
+    if (status == 401) {
+      throw const AuthException(
+        'Tu sesión ha caducado. Vuelve a identificarte.',
+        code: 'session_not_found',
+      );
+    }
+    if (status < 200 || status >= 300) {
+      throw StorageException('No se pudo subir el archivo ($status).');
+    }
+  }
+
+  Future<void> removeFile(String path) async {
+    await client.storage.from(documentBucket).remove([path]);
+  }
+}
+
+bool expiredSession(Object error) => switch (error) {
+  PostgrestException(code: 'PGRST301' || 'PGRST303') => true,
+  AuthException(code: 'session_not_found' || 'refresh_token_not_found') => true,
+  StorageException(statusCode: '401') => true,
+  _ => false,
+};
+
+String errorText(Object error) => switch (error) {
+  AuthException() => switch (error.code) {
+    'invalid_credentials' => 'El correo o la contraseña son incorrectos.',
+    'email_not_confirmed' => 'Confirma tu correo antes de iniciar sesión.',
+    'weak_password' => 'Elige una contraseña más segura.',
+    'otp_expired' => 'El enlace ha caducado o ya se ha utilizado. Si ya confirmaste tu correo, inicia sesión.',
+    'bad_code_verifier' || 'flow_state_not_found' || 'flow_state_expired' => 'No se abrió la sesión automáticamente. Si ya confirmaste tu correo, inicia sesión. Para recuperar la contraseña, solicita otro enlace en este navegador.',
+    _ =>
+      error.message.contains('Code verifier could not be found')
+          ? 'Abre el enlace en el navegador donde lo solicitaste. Si ya confirmaste tu correo, inicia sesión con tu contraseña.'
+          : error.message,
+  },
+  PostgrestException(code: 'PGRST301' || 'PGRST303') =>
+    'Tu sesión ha caducado. Vuelve a identificarte.',
+  PostgrestException(code: '23503') =>
+    'El pagador y los participantes deben pertenecer al viaje.',
+  PostgrestException(code: '23505') =>
+    'Hay datos duplicados. Recarga e inténtalo de nuevo.',
+  PostgrestException(code: '42501') => error.message,
+  PostgrestException() => error.message,
+  StorageException() => error.message,
+  SocketException() => 'Sin conexión. Comprueba la red y vuelve a intentarlo.',
+  _ => 'No se pudo completar la operación. Vuelve a intentarlo.',
+};
