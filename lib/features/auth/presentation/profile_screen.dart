@@ -321,20 +321,22 @@ class _ProfileSection extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(20),
-    decoration: BoxDecoration(
-      color: sheet,
-      border: Border.all(color: rule),
+  Widget build(BuildContext context) => Material(
+    color: sheet,
+    shape: RoundedRectangleBorder(
+      side: const BorderSide(color: rule),
       borderRadius: BorderRadius.circular(12),
     ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(title, style: display(24)),
-        const SizedBox(height: 10),
-        ...children,
-      ],
+    child: Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(title, style: display(24)),
+          const SizedBox(height: 10),
+          ...children,
+        ],
+      ),
     ),
   );
 }
