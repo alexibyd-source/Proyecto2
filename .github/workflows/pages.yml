@@ -34,15 +34,17 @@ jobs:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_KEY: ${{ vars.SUPABASE_KEY }}
         run: |
-          if [[ -z "$SUPABASE_URL" || "$SUPABASE_KEY" != sb_publishable_* ]]; then
+          build_args=(--release --no-pub --base-href "${BASE_PATH%/}/")
+          if [[ -z "$SUPABASE_URL" && -z "$SUPABASE_KEY" ]]; then
+            build_args+=(--target tool/preview.dart)
+          elif [[ -n "$SUPABASE_URL" && "$SUPABASE_KEY" == sb_publishable_* ]]; then
+            build_args+=(--dart-define="SUPABASE_URL=$SUPABASE_URL" --dart-define="SUPABASE_KEY=$SUPABASE_KEY")
+          else
             echo "::error::Configura SUPABASE_URL y una clave publicable de Supabase en SUPABASE_KEY."
             exit 1
           fi
           flutter pub get --enforce-lockfile
-          flutter build web --release --no-pub \
-            --base-href "${BASE_PATH%/}/" \
-            --dart-define="SUPABASE_URL=$SUPABASE_URL" \
-            --dart-define="SUPABASE_KEY=$SUPABASE_KEY"
+          flutter build web "${build_args[@]}"
       - uses: actions/upload-pages-artifact@v4
         with:
           path: build/web

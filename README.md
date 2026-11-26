@@ -24,6 +24,8 @@ Abre la misma app en el dispositivo o emulador que recibirá el enlace de recupe
 3. En **Settings → Pages**, selecciona **GitHub Actions** como origen. En **Actions**, ejecuta **Publicar en GitHub Pages** desde `main`. El enlace aparecerá al finalizar. Los cambios que subas a `main` activarán el despliegue.
 4. En Supabase, abre **Authentication → URL Configuration** y añade el enlace publicado con la barra final en **Redirect URLs**. Usa el mismo enlace en **Site URL** si es la URL principal de tu entorno de pruebas.
 
+Si dejas las dos variables sin configurar, GitHub Pages publica la vista de demostración de Lisboa con datos de ejemplo y acceso de lectura. Cuando configures ambas variables, ejecuta de nuevo el flujo para publicar la versión con inicio de sesión.
+
 ## Cuentas y datos de demostración
 
 En **Authentication → Users**, crea cuatro usuarios confirmados en el proyecto de prueba. Elige una contraseña de demo que no utilices en otros servicios.
