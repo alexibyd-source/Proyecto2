@@ -117,7 +117,7 @@ class Members extends StatelessWidget {
         for (final member in access.members)
           Card(
             child: JournalRow(
-              leading: const CompassMark(size: 22, color: pine),
+              leading: const Icon(Icons.person_outline),
               title: Text(member['profiles']['display_name']),
               subtitle: Text(roleLabel(member['role'])),
               trailing:

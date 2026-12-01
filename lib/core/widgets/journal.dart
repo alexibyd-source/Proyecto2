@@ -1,6 +1,6 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
+
+import '../constants/branding.dart';
 
 const ink = Color(0xff193b3f);
 const pine = Color(0xff204c4c);
@@ -239,51 +239,20 @@ class JournalButton extends StatelessWidget {
   }
 }
 
-class CompassMark extends StatelessWidget {
-  const CompassMark({super.key, this.size = 35, this.color = ember});
+class BrandMark extends StatelessWidget {
+  const BrandMark({super.key, this.size = 35});
   final double size;
-  final Color color;
+
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: CustomPaint(
-      size: Size.square(size),
-      painter: _CompassPainter(color),
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(size * .25),
+    child: Image.asset(
+      'assets/images/viajetogether-mark.png',
+      width: size,
+      height: size,
+      excludeFromSemantics: true,
     ),
   );
-}
-
-class _CompassPainter extends CustomPainter {
-  const _CompassPainter(this.color);
-  final Color color;
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.translate(size.width / 2, size.height / 2);
-    final r = size.shortestSide / 2;
-    final brush = Paint()..color = color;
-    final path = Path();
-    for (var i = 0; i < 16; i++) {
-      final a = -math.pi / 2 + i * math.pi / 8;
-      final length =
-          r *
-          (i.isOdd
-              ? .27
-              : i % 4 == 0
-              ? 1
-              : .64);
-      final x = math.cos(a) * length, y = math.sin(a) * length;
-      if (i == 0) {
-        path.moveTo(x, y);
-      } else {
-        path.lineTo(x, y);
-      }
-    }
-    path.close();
-    canvas.drawPath(path, brush);
-    canvas.drawCircle(Offset.zero, r * .12, Paint()..color = paper);
-  }
-
-  @override
-  bool shouldRepaint(_CompassPainter oldDelegate) => oldDelegate.color != color;
 }
 
 class Masthead extends StatelessWidget implements PreferredSizeWidget {
@@ -317,11 +286,11 @@ class Masthead extends StatelessWidget implements PreferredSizeWidget {
                     ),
                     const SizedBox(width: 7),
                   ],
-                  const CompassMark(),
+                  const BrandMark(),
                   const SizedBox(width: 9),
                   Expanded(
                     child: Text(
-                      'Viaje en Común',
+                      appName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: display(24),

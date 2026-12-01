@@ -175,7 +175,9 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
   Future<void> refresh() async {
     if (!mounted) return;
     final request = load(tab);
-    setState(() => data = request);
+    setState(() {
+      data = request;
+    });
     try {
       await request;
     } catch (_) {

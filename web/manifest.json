@@ -1,6 +1,6 @@
 {
-    "name": "Viaje en Común",
-    "short_name": "Viaje en Común",
+    "name": "ViajeTogether",
+    "short_name": "ViajeTogether",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#f6f3eb",

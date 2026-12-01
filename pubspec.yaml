@@ -1,5 +1,5 @@
 name: viaje_en_comun
-description: Aplicación móvil para organizar viajes compartidos.
+description: ViajeTogether, aplicación para organizar viajes compartidos.
 publish_to: "none"
 version: 1.0.0+1
 
@@ -28,6 +28,7 @@ flutter:
 
   assets:
     - assets/images/lisboa.jpg
+    - assets/images/viajetogether-mark.png
   fonts:
     - family: DMSans
       fonts:

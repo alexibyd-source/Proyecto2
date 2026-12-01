@@ -119,7 +119,7 @@ class _ExpensesState extends State<Expenses> {
                       ],
                     ),
                   ),
-                  const CompassMark(color: butter, size: 40),
+                  const BrandMark(size: 40),
                 ],
               ),
             ),

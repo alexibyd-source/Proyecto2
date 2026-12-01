@@ -6,6 +6,11 @@ import 'package:viaje_en_comun/main.dart';
 void main() {
   testWidgets('explica cómo arrancar cuando falta Supabase', (tester) async {
     await tester.pumpWidget(const ConfigurationApp());
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).title,
+      'ViajeTogether',
+    );
+    expect(find.textContaining('ViajeTogether'), findsOneWidget);
     expect(find.textContaining('SUPABASE_URL y SUPABASE_KEY'), findsOneWidget);
   });
 

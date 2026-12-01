@@ -1,4 +1,4 @@
-# Viaje en Común
+# ViajeTogether
 
 Aplicación Flutter para organizar viajes en grupo, compartir la agenda en directo, repartir gastos y guardar documentos privados.
 

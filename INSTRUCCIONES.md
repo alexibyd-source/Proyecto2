@@ -1,8 +1,8 @@
-# Instrucciones para Codex: Viaje en Comun
+# Instrucciones para Codex: ViajeTogether
 
 ## Objetivo
 
-Implementa desde cero una aplicacion movil completa llamada **Viaje en Comun**, siguiendo el enunciado proporcionado en `Enunciado.txt`.
+Implementa desde cero una aplicacion movil completa llamada **ViajeTogether**, siguiendo el enunciado proporcionado en `Enunciado.txt`.
 
 Trabaja en este directorio como raiz del proyecto. El proyecto puede empezar sin codigo existente y debe quedar preparado para desarrollo, demostracion y entrega.
 

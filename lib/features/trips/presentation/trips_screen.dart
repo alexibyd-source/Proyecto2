@@ -68,7 +68,9 @@ class _TripsScreenState extends State<TripsScreen> {
 
   Future<void> refresh() async {
     final request = widget.backend.trips();
-    setState(() => data = request);
+    setState(() {
+      data = request;
+    });
     try {
       await request;
     } catch (_) {
@@ -78,9 +80,7 @@ class _TripsScreenState extends State<TripsScreen> {
 
   Future<void> profile() => Navigator.push<void>(
     context,
-    MaterialPageRoute(
-      builder: (_) => ProfileScreen(backend: widget.backend),
-    ),
+    MaterialPageRoute(builder: (_) => ProfileScreen(backend: widget.backend)),
   );
 
   Future<void> accept() async {
@@ -181,7 +181,7 @@ class _TripsScreenState extends State<TripsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const CompassMark(size: 26, color: butter),
+                      const BrandMark(size: 32),
                       const SizedBox(height: 14),
                       Text(
                         'Mis viajes',
@@ -345,7 +345,7 @@ class _TripsScreenState extends State<TripsScreen> {
                                 padding: const EdgeInsets.all(24),
                                 child: Row(
                                   children: [
-                                    const CompassMark(size: 36, color: pine),
+                                    const BrandMark(size: 36),
                                     const SizedBox(width: 18),
                                     Expanded(
                                       child: Text(

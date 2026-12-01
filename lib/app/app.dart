@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/constants/branding.dart';
 import '../core/services/backend.dart';
 import '../core/widgets/journal.dart';
 import '../features/auth/presentation/auth_screen.dart';
@@ -66,7 +67,7 @@ class _TravelAppState extends State<TravelApp> {
   @override
   Widget build(BuildContext context) => MaterialApp(
     key: ValueKey((user, recovery)),
-    title: 'Viaje en Común',
+    title: appName,
     debugShowCheckedModeBanner: false,
     locale: const Locale('es', 'ES'),
     supportedLocales: const [Locale('es', 'ES')],

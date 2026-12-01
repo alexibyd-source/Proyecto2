@@ -11,7 +11,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = size;
       addTearDown(tester.view.reset);
-      preview.main();
+      await tester.pumpWidget(preview.previewApp());
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Explorar viaje'));

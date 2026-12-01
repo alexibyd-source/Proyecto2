@@ -1,22 +1,20 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:viaje_en_comun/core/constants/branding.dart';
 import 'package:viaje_en_comun/core/widgets/journal.dart';
 import 'package:viaje_en_comun/core/services/backend.dart';
 import 'package:viaje_en_comun/features/trips/presentation/trips_screen.dart';
 
-void main() {
-  final backend = LisboaPreview();
-  runApp(
-    MaterialApp(
-      title: 'Viaje en Común',
-      debugShowCheckedModeBanner: false,
-      locale: const Locale('es', 'ES'),
-      supportedLocales: const [Locale('es', 'ES')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: travelTheme(),
-      home: TripsScreen(backend: backend),
-    ),
-  );
-}
+void main() => runApp(previewApp());
+
+Widget previewApp() => MaterialApp(
+  title: appName,
+  debugShowCheckedModeBanner: false,
+  locale: const Locale('es', 'ES'),
+  supportedLocales: const [Locale('es', 'ES')],
+  localizationsDelegates: GlobalMaterialLocalizations.delegates,
+  theme: travelTheme(),
+  home: TripsScreen(backend: LisboaPreview()),
+);
 
 class LisboaPreview extends Backend {
   @override

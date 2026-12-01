@@ -1,6 +1,6 @@
 lisboa.jpg
 
-Ilustración original para «Viaje en Común», generada con la herramienta integrada de generación de imágenes.
+Ilustración original para «ViajeTogether», generada con la herramienta integrada de generación de imágenes.
 
 Prompt utilizado
 

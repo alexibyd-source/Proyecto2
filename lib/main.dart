@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app.dart';
+import 'core/constants/branding.dart';
 import 'core/services/backend.dart';
 
 Future<void> main() async {
@@ -23,12 +24,13 @@ class ConfigurationApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const MaterialApp(
+    title: appName,
     home: Scaffold(
       body: Center(
         child: Padding(
           padding: EdgeInsets.all(24),
           child: Text(
-            'Viaje en Común\nConfigura SUPABASE_URL y SUPABASE_KEY para iniciar.',
+            '$appName\nConfigura SUPABASE_URL y SUPABASE_KEY para iniciar.',
             textAlign: TextAlign.center,
           ),
         ),
