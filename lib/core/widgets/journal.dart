@@ -2,14 +2,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../constants/branding.dart';
 
-const ink = Color(0xff193b3f);
-const pine = Color(0xff204c4c);
-const ember = Color(0xffad462e);
-const paper = Color(0xfff6f3eb);
-const sheet = Color(0xfffffcf5);
-const rule = Color(0xffd4d2c4);
-const muted = Color(0xff506462);
-const butter = Color(0xfff0c969);
+const ink = Color(0xff142e37);
+const pine = Color(0xff176054);
+const ember = Color(0xffa53d2a);
+const paper = Color(0xfff3f5f2);
+const sheet = Color(0xfffcfdfa);
+const rule = Color(0xffdbe3dd);
+const muted = Color(0xff4c6263);
+const butter = Color(0xffffd77b);
+const mint = Color(0xffe0f0e7);
 const poster = 'assets/images/lisboa.jpg';
 
 TextStyle display(double size, {Color color = ink}) => TextStyle(
@@ -29,7 +30,7 @@ const smallLabel = TextStyle(
 
 ThemeData travelTheme() {
   final rounded = RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(12),
+    borderRadius: BorderRadius.circular(17),
   );
   final base = ThemeData(
     useMaterial3: true,
@@ -42,12 +43,12 @@ ThemeData travelTheme() {
       onSurface: ink,
       onSurfaceVariant: muted,
       outline: rule,
-      surfaceContainerHighest: const Color(0xffeae9db),
+      surfaceContainerHighest: mint,
     ),
   );
   OutlineInputBorder outline(Color color, [double width = 1]) =>
       OutlineInputBorder(
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(13),
         borderSide: BorderSide(color: color, width: width),
       );
   return base.copyWith(
@@ -150,12 +151,14 @@ enum _ButtonLook { primary, outline, link }
 class JournalButton extends StatelessWidget {
   const JournalButton({super.key, required this.child, required this.onPressed})
     : icon = null,
+      highlighted = false,
       _look = _ButtonLook.primary;
   const JournalButton.icon({
     super.key,
     required Widget label,
     required this.icon,
     required this.onPressed,
+    this.highlighted = false,
   }) : child = label,
        _look = _ButtonLook.primary;
   const JournalButton.outline({
@@ -164,26 +167,29 @@ class JournalButton extends StatelessWidget {
     required this.icon,
     required this.onPressed,
   }) : child = label,
+       highlighted = false,
        _look = _ButtonLook.outline;
   const JournalButton.link({
     super.key,
     required this.child,
     required this.onPressed,
   }) : icon = null,
+       highlighted = false,
        _look = _ButtonLook.link;
 
   final Widget child;
   final Widget? icon;
   final VoidCallback? onPressed;
+  final bool highlighted;
   final _ButtonLook _look;
 
   @override
   Widget build(BuildContext context) {
     final primary = _look == _ButtonLook.primary;
     final link = _look == _ButtonLook.link;
-    final fg = primary ? Colors.white : ink;
+    final fg = primary && !highlighted ? Colors.white : ink;
     final border = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(9),
+      borderRadius: BorderRadius.circular(13),
       side: _look == _ButtonLook.outline
           ? const BorderSide(color: rule)
           : BorderSide.none,
@@ -195,14 +201,21 @@ class JournalButton extends StatelessWidget {
         opacity: onPressed == null ? .5 : 1,
         child: Material(
           color: primary
-              ? ember
+              ? (highlighted ? butter : pine)
               : link
               ? Colors.transparent
               : sheet,
           shape: border,
+          clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onPressed,
             customBorder: border,
+            hoverColor: highlighted
+                ? const Color(0x15142e37)
+                : (primary ? Colors.white12 : mint),
+            focusColor: highlighted
+                ? const Color(0x24142e37)
+                : (primary ? Colors.white24 : mint),
             mouseCursor: onPressed == null
                 ? SystemMouseCursors.basic
                 : SystemMouseCursors.click,
@@ -239,6 +252,101 @@ class JournalButton extends StatelessWidget {
   }
 }
 
+Duration travelMotion(BuildContext context, int milliseconds) =>
+    MediaQuery.disableAnimationsOf(context)
+    ? Duration.zero
+    : Duration(milliseconds: milliseconds);
+
+class TravelReveal extends StatelessWidget {
+  const TravelReveal({super.key, required this.child, this.milliseconds = 290});
+
+  final Widget child;
+  final int milliseconds;
+
+  @override
+  Widget build(BuildContext context) {
+    final duration = travelMotion(context, milliseconds);
+    if (duration == Duration.zero) return child;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: duration,
+      curve: Curves.easeOutCubic,
+      child: child,
+      builder: (context, progress, child) => Opacity(
+        opacity: progress,
+        child: Transform.translate(
+          offset: Offset(0, 10 * (1 - progress)),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+class TravelCover extends StatelessWidget {
+  const TravelCover({
+    super.key,
+    required this.child,
+    this.showImage = true,
+    this.portrait = false,
+  });
+
+  final Widget child;
+  final bool showImage, portrait;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(portrait ? 22 : 27),
+    child: Stack(
+      fit: StackFit.passthrough,
+      children: [
+        const Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [ink, Color(0xff23564f)],
+              ),
+            ),
+          ),
+        ),
+        if (showImage)
+          Positioned.fill(
+            left: portrait ? 0 : 175,
+            child: Image.asset(
+              poster,
+              fit: BoxFit.cover,
+              alignment: portrait
+                  ? const Alignment(0, -.18)
+                  : const Alignment(0, .28),
+              excludeFromSemantics: true,
+            ),
+          ),
+        if (showImage)
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: portrait
+                    ? const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Colors.transparent, ink, ink],
+                        stops: [0, .59, 1],
+                      )
+                    : const LinearGradient(
+                        colors: [ink, Color(0xf2142e37), Color(0x00142e37)],
+                        stops: [0, .47, .94],
+                      ),
+              ),
+            ),
+          ),
+        child,
+      ],
+    ),
+  );
+}
+
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key, this.size = 35});
   final double size;
@@ -263,7 +371,7 @@ class Masthead extends StatelessWidget implements PreferredSizeWidget {
   Size get preferredSize => const Size.fromHeight(68);
   @override
   Widget build(BuildContext context) => Material(
-    color: paper,
+    color: sheet,
     child: SafeArea(
       bottom: false,
       child: Container(
@@ -359,73 +467,85 @@ class SignatureTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final compact = icons != null && constraints.maxWidth < 560;
+      final compact = icons != null && constraints.maxWidth < 550;
       return Material(
-        color: Colors.transparent,
-        child: Row(
-          mainAxisSize: icons == null ? MainAxisSize.min : MainAxisSize.max,
-          children: [
-            for (var index = 0; index < labels.length; index++)
-              Flexible(
-                fit: icons == null ? FlexFit.loose : FlexFit.tight,
-                child: Semantics(
-                  button: true,
-                  selected: selected == index,
-                  child: InkWell(
-                    onTap: () => onSelect(index),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: compact ? 3 : 14,
-                        vertical: compact ? 8 : 12,
-                      ),
-                      constraints: const BoxConstraints(minHeight: 46),
+        color: sheet,
+        shape: RoundedRectangleBorder(
+          side: const BorderSide(color: rule),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Row(
+            mainAxisSize: icons == null ? MainAxisSize.min : MainAxisSize.max,
+            children: [
+              for (var index = 0; index < labels.length; index++)
+                Flexible(
+                  fit: icons == null ? FlexFit.loose : FlexFit.tight,
+                  child: Semantics(
+                    button: true,
+                    selected: selected == index,
+                    child: AnimatedContainer(
+                      duration: travelMotion(context, 190),
+                      curve: Curves.easeOutCubic,
                       decoration: BoxDecoration(
-                        border: Border(
-                          bottom: BorderSide(
-                            width: 3,
-                            color: selected == index
-                                ? ember
-                                : Colors.transparent,
+                        color: selected == index ? mint : Colors.transparent,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () => onSelect(index),
+                          child: Container(
+                            constraints: const BoxConstraints(minHeight: 44),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: compact ? 0 : 13,
+                              vertical: compact ? 6 : 8,
+                            ),
+                            child: Flex(
+                              direction: compact
+                                  ? Axis.vertical
+                                  : Axis.horizontal,
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                if (icons != null) ...[
+                                  Icon(
+                                    icons![index],
+                                    size: 19,
+                                    color: selected == index ? pine : muted,
+                                  ),
+                                  SizedBox(
+                                    width: compact ? 0 : 8,
+                                    height: compact ? 3 : 0,
+                                  ),
+                                ],
+                                Flexible(
+                                  flex: compact ? 0 : 1,
+                                  child: Text(
+                                    labels[index],
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: compact ? 11 : 14,
+                                      fontWeight: selected == index
+                                          ? FontWeight.w800
+                                          : FontWeight.w600,
+                                      color: selected == index ? pine : muted,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                      child: Flex(
-                        direction: compact ? Axis.vertical : Axis.horizontal,
-                        mainAxisSize: MainAxisSize.min,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (icons != null) ...[
-                            Icon(
-                              icons![index],
-                              size: 19,
-                              color: selected == index ? ember : muted,
-                            ),
-                            SizedBox(
-                              width: compact ? 0 : 8,
-                              height: compact ? 2 : 0,
-                            ),
-                          ],
-                          Flexible(
-                            flex: compact ? 0 : 1,
-                            child: Text(
-                              labels[index],
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: compact ? 12 : 14,
-                                fontWeight: selected == index
-                                    ? FontWeight.w800
-                                    : FontWeight.w500,
-                                color: selected == index ? ink : muted,
-                              ),
-                            ),
-                          ),
-                        ],
                       ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       );
     },
@@ -461,7 +581,7 @@ class JournalRow extends StatelessWidget {
               height: 42,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: const Color(0xffe8ecde),
+                color: mint,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: IconTheme.merge(
@@ -515,7 +635,7 @@ class Postcard extends StatelessWidget {
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
       color: sheet,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(26),
       border: Border.all(color: rule),
     ),
     child: Column(

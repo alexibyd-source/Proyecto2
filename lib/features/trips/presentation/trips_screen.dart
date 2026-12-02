@@ -141,6 +141,103 @@ class _TripsScreenState extends State<TripsScreen> {
     if (await editTrip(context, widget.backend) && mounted) await refresh();
   }
 
+  Widget _buildCover(bool wide, List<RowData> active) => TravelReveal(
+    child: TravelCover(
+      portrait: !wide,
+      child: Stack(
+        children: [
+          Positioned(
+            right: 15,
+            top: 15,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: const Color(0xe6142e37),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.place_outlined, size: 15, color: butter),
+                    SizedBox(width: 5),
+                    Text(
+                      'Lisboa, Portugal',
+                      style: TextStyle(
+                        color: sheet,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.fromLTRB(
+              wide ? 38 : 20,
+              wide ? 64 : 117,
+              wide ? 38 : 20,
+              wide ? 55 : 23,
+            ),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 420),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Mis viajes',
+                      style: display(wide ? 76 : 48, color: sheet),
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Tu itinerario, tus gastos y tus compañeros de viaje.',
+                      style: TextStyle(
+                        color: Color(0xffe4ebe7),
+                        height: 1.45,
+                        fontSize: 16,
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 8,
+                      children: [
+                        if (widget.backend.preview && active.isNotEmpty)
+                          JournalButton.icon(
+                            onPressed: () => openTrip(active.first['id']),
+                            label: const Text('Explorar viaje'),
+                            icon: const Icon(Icons.arrow_forward),
+                            highlighted: true,
+                          ),
+                        if (!widget.backend.preview) ...[
+                          JournalButton.icon(
+                            onPressed: create,
+                            label: const Text('Crear viaje'),
+                            icon: const Icon(Icons.add),
+                            highlighted: true,
+                          ),
+                          JournalButton.outline(
+                            onPressed: accept,
+                            label: const Text('Aceptar invitación'),
+                            icon: const Icon(Icons.mail_outline),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: Masthead(
@@ -181,108 +278,14 @@ class _TripsScreenState extends State<TripsScreen> {
             onRefresh: refresh,
             child: LayoutBuilder(
               builder: (context, bounds) {
-                final wide = bounds.maxWidth >= 780;
-                final intro = Padding(
-                  padding: EdgeInsets.all(wide ? 38 : 22),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const BrandMark(size: 32),
-                      const SizedBox(height: 14),
-                      Text(
-                        'Mis viajes',
-                        style: display(wide ? 60 : 40, color: paper),
-                      ),
-                      const SizedBox(height: 9),
-                      const Text(
-                        'Tu itinerario, tus gastos y tus compañeros de viaje.',
-                        style: TextStyle(
-                          color: Color(0xffe0e7dd),
-                          height: 1.4,
-                          fontSize: 15,
-                        ),
-                      ),
-                      const SizedBox(height: 22),
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 8,
-                        children: [
-                          if (widget.backend.preview && active.isNotEmpty)
-                            JournalButton.icon(
-                              onPressed: () => openTrip(active.first['id']),
-                              label: const Text('Explorar viaje'),
-                              icon: const Icon(Icons.arrow_forward),
-                            ),
-                          if (!widget.backend.preview) ...[
-                            JournalButton.icon(
-                              onPressed: create,
-                              label: const Text('Crear viaje'),
-                              icon: const Icon(Icons.add),
-                            ),
-                            JournalButton.outline(
-                              onPressed: accept,
-                              label: const Text('Aceptar invitación'),
-                              icon: const Icon(Icons.mail_outline),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ],
-                  ),
-                );
-                final cover = Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Image.asset(
-                      poster,
-                      fit: BoxFit.cover,
-                      alignment: const Alignment(-.12, .12),
-                      excludeFromSemantics: true,
-                    ),
-                    Positioned(
-                      right: 14,
-                      bottom: 12,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: sheet,
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                        child: const Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 9,
-                            vertical: 5,
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.place_outlined,
-                                size: 13,
-                                color: ember,
-                              ),
-                              SizedBox(width: 4),
-                              Text(
-                                'Lisboa, Portugal',
-                                style: TextStyle(
-                                  color: ink,
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-                final border = BorderRadius.circular(18);
+                final wide = bounds.maxWidth >= 740;
                 return ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: EdgeInsets.symmetric(
-                    horizontal: wide ? 36 : 16,
-                    vertical: wide ? 32 : 16,
+                  padding: EdgeInsets.fromLTRB(
+                    wide ? 32 : 14,
+                    wide ? 30 : 14,
+                    wide ? 32 : 14,
+                    32,
                   ),
                   children: [
                     Center(
@@ -291,45 +294,9 @@ class _TripsScreenState extends State<TripsScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            ClipRRect(
-                              borderRadius: border,
-                              child: ColoredBox(
-                                color: ink,
-                                child: wide
-                                    ? IntrinsicHeight(
-                                        child: Row(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.stretch,
-                                          children: [
-                                            Expanded(
-                                              flex: 9,
-                                              child: ConstrainedBox(
-                                                constraints:
-                                                    const BoxConstraints(
-                                                      minHeight: 265,
-                                                    ),
-                                                child: intro,
-                                              ),
-                                            ),
-                                            Expanded(flex: 10, child: cover),
-                                          ],
-                                        ),
-                                      )
-                                    : Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.stretch,
-                                        children: [
-                                          SizedBox(height: 132, child: cover),
-                                          intro,
-                                        ],
-                                      ),
-                              ),
-                            ),
-                            SizedBox(height: wide ? 32 : 20),
-                            Container(
-                              decoration: const BoxDecoration(
-                                border: Border(bottom: BorderSide(color: rule)),
-                              ),
+                            _buildCover(wide, active),
+                            SizedBox(height: wide ? 28 : 18),
+                            Align(
                               alignment: Alignment.centerLeft,
                               child: SignatureTabs(
                                 labels: [
@@ -341,38 +308,53 @@ class _TripsScreenState extends State<TripsScreen> {
                                     setState(() => archived = value == 1),
                               ),
                             ),
-                            const SizedBox(height: 16),
-                            if (trips.isEmpty)
-                              Container(
-                                decoration: BoxDecoration(
-                                  color: sheet,
-                                  border: Border.all(color: rule),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                padding: const EdgeInsets.all(24),
-                                child: Row(
-                                  children: [
-                                    const BrandMark(size: 36),
-                                    const SizedBox(width: 18),
-                                    Expanded(
-                                      child: Text(
-                                        archived
-                                            ? 'Todavía no tienes viajes archivados.'
-                                            : 'Crea tu primer viaje o acepta una invitación para empezar.',
-                                        style: const TextStyle(color: muted),
+                            const SizedBox(height: 14),
+                            TravelReveal(
+                              key: ValueKey(archived),
+                              child: LayoutBuilder(
+                                builder: (context, grid) {
+                                  const gap = 14.0;
+                                  final columns =
+                                      grid.maxWidth >= 810 && trips.length > 1
+                                      ? 2
+                                      : 1;
+                                  final width =
+                                      (grid.maxWidth - gap * (columns - 1)) /
+                                      columns;
+                                  if (trips.isEmpty) {
+                                    return Card(
+                                      child: JournalRow(
+                                        leading: Icon(
+                                          archived
+                                              ? Icons.inventory_2_outlined
+                                              : Icons.luggage_outlined,
+                                        ),
+                                        title: Text(
+                                          archived
+                                              ? 'Todavía no tienes viajes archivados.'
+                                              : 'Crea tu primer viaje o acepta una invitación para empezar.',
+                                        ),
                                       ),
-                                    ),
-                                  ],
-                                ),
+                                    );
+                                  }
+                                  return Wrap(
+                                    spacing: gap,
+                                    runSpacing: gap,
+                                    children: [
+                                      for (final trip in trips)
+                                        SizedBox(
+                                          key: ValueKey(trip['id']),
+                                          width: width,
+                                          child: _TripTicket(
+                                            trip: trip,
+                                            open: () => openTrip(trip['id']),
+                                          ),
+                                        ),
+                                    ],
+                                  );
+                                },
                               ),
-                            for (final trip in trips)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 12),
-                                child: _TripTicket(
-                                  trip: trip,
-                                  open: () => openTrip(trip['id']),
-                                ),
-                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -388,74 +370,132 @@ class _TripsScreenState extends State<TripsScreen> {
   );
 }
 
-class _TripTicket extends StatelessWidget {
+class _TripTicket extends StatefulWidget {
   const _TripTicket({required this.trip, required this.open});
+
   final RowData trip;
   final VoidCallback open;
 
   @override
+  State<_TripTicket> createState() => _TripTicketState();
+}
+
+class _TripTicketState extends State<_TripTicket> {
+  bool hovered = false;
+
+  @override
   Widget build(BuildContext context) {
+    final trip = widget.trip;
     final start = DateTime.parse(trip['start_date']);
-    return Material(
-      color: sheet,
-      shape: RoundedRectangleBorder(
-        side: const BorderSide(color: rule),
-        borderRadius: BorderRadius.circular(13),
+    final archived = trip['archived_at'] != null;
+    final accent = archived ? ember : pine;
+    final tint = archived ? const Color(0xfff7e9df) : mint;
+    final duration = travelMotion(context, 180);
+    return AnimatedContainer(
+      duration: duration,
+      curve: Curves.easeOutCubic,
+      transform: Matrix4.translationValues(
+        0,
+        hovered && duration != Duration.zero ? -3 : 0,
+        0,
       ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: open,
-        child: IntrinsicHeight(
-          child: Row(
-            children: [
-              Container(
-                width: 74,
-                padding: const EdgeInsets.symmetric(vertical: 22),
-                decoration: const BoxDecoration(
-                  color: Color(0xffe8ebdb),
-                  border: Border(right: BorderSide(color: rule)),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      DateFormat(
-                        'MMM',
-                        'es',
-                      ).format(start).replaceAll('.', '').toUpperCase(),
-                      style: smallLabel,
-                    ),
-                    Text(DateFormat('dd').format(start), style: display(32)),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: hovered ? const Color(0x22142e37) : const Color(0x09142e37),
+            blurRadius: hovered ? 19 : 9,
+            offset: Offset(0, hovered ? 8 : 3),
+          ),
+        ],
+      ),
+      child: Material(
+        color: sheet,
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: hovered ? accent : rule),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: widget.open,
+          onHover: (value) => setState(() => hovered = value),
+          hoverColor: Colors.transparent,
+          focusColor: tint,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Container(
+                  constraints: const BoxConstraints(
+                    minWidth: 58,
+                    minHeight: 70,
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: tint,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        DateFormat('dd').format(start),
+                        style: display(29, color: accent),
+                      ),
+                      Text(
+                        DateFormat(
+                          'MMM',
+                          'es',
+                        ).format(start).replaceAll('.', '').toUpperCase(),
+                        style: smallLabel.copyWith(color: accent),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(trip['title'], style: display(24)),
                       const SizedBox(height: 5),
                       Text(
                         '${trip['destination']} · ${roleLabel(trip['role'])}',
-                        style: const TextStyle(color: muted, fontSize: 14),
+                        style: const TextStyle(
+                          color: muted,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
                       ),
+                      const SizedBox(height: 3),
                       Text(
                         '${dateLabel(trip['start_date'])} – ${dateLabel(trip['end_date'])}',
-                        style: const TextStyle(color: muted, fontSize: 13),
+                        style: const TextStyle(color: muted, fontSize: 12),
                       ),
                     ],
                   ),
                 ),
-              ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 15),
-                child: Icon(Icons.arrow_forward, size: 20, color: ember),
-              ),
-            ],
+                const SizedBox(width: 6),
+                AnimatedContainer(
+                  duration: duration,
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: hovered ? accent : tint,
+                  ),
+                  child: Icon(
+                    Icons.arrow_forward,
+                    size: 18,
+                    color: hovered ? sheet : accent,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

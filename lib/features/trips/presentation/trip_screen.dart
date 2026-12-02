@@ -11,7 +11,12 @@ import '../../expenses/presentation/expenses.dart';
 import '../../members/presentation/members.dart';
 import 'trips_screen.dart';
 
-typedef TripData = ({RowData trip, List<RowData> members, List<RowData> items});
+typedef TripData = ({
+  RowData trip,
+  List<RowData> members,
+  List<RowData> items,
+  int section,
+});
 
 class TripAccess {
   TripAccess(this.backend, this.trip, this.members, this.refresh);
@@ -169,13 +174,20 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
             : Future.value(<RowData>[]),
     };
     final rows = await items;
-    return (trip: trip, members: await backend.members(id), items: rows);
+    return (
+      trip: trip,
+      members: await backend.members(id),
+      items: rows,
+      section: selected,
+    );
   }
 
-  Future<void> refresh() async {
+  Future<void> refresh({int? section}) async {
     if (!mounted) return;
-    final request = load(tab);
+    final selected = section ?? tab;
+    final request = load(selected);
     setState(() {
+      tab = selected;
       data = request;
     });
     try {
@@ -202,6 +214,138 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
     }
   }
 
+  Widget _buildHeader(TripAccess access, {required bool wide}) {
+    final trip = access.trip;
+    final destination = trip['destination'] as String;
+    final hasCover = wide && destination.toLowerCase().contains('lisboa');
+    final description = (trip['description'] as String?)?.trim();
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        wide ? 18 : 10,
+        wide ? 20 : 10,
+        wide ? 18 : 10,
+        10,
+      ),
+      child: TravelCover(
+        showImage: hasCover,
+        portrait: !wide,
+        child: Stack(
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                wide ? 26 : 15,
+                wide ? 22 : 13,
+                access.owner ? 56 : 15,
+                wide ? 21 : 13,
+              ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: hasCover ? 430 : double.infinity,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.place_outlined,
+                          size: 15,
+                          color: butter,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            '$destination · ${roleLabel(trip['role'])}${access.archived ? ' · Archivado' : ''}',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: butter,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      trip['title'],
+                      style: display(wide ? 46 : 31, color: sheet),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.calendar_today_outlined,
+                          size: 13,
+                          color: sheet,
+                        ),
+                        const SizedBox(width: 7),
+                        Flexible(
+                          child: Text(
+                            '${dateLabel(trip['start_date'])} – ${dateLabel(trip['end_date'])}',
+                            style: const TextStyle(color: sheet, fontSize: 13),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (description != null && description.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 5),
+                        child: Text(
+                          description,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xffdae7e0),
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            if (access.owner)
+              Positioned(
+                top: 5,
+                right: 6,
+                child: Material(
+                  color: const Color(0xd9142e37),
+                  shape: const CircleBorder(),
+                  child: PopupMenuButton<String>(
+                    tooltip: 'Gestionar viaje',
+                    icon: const Icon(Icons.more_horiz, color: sheet),
+                    enabled: !managing,
+                    onSelected: (value) => manage(value, access),
+                    itemBuilder: (_) => [
+                      if (!access.archived)
+                        const PopupMenuItem(
+                          value: 'edit',
+                          child: Text('Editar viaje'),
+                        ),
+                      PopupMenuItem(
+                        value: 'archive',
+                        child: Text(
+                          access.archived
+                              ? 'Reactivar viaje'
+                              : 'Archivar viaje',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: Masthead(
@@ -221,7 +365,6 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
           constraints: const BoxConstraints(maxWidth: 1080),
           child: AsyncPanel(
             future: data,
-            key: ValueKey(tab),
             retry: refresh,
             content: (result) {
               final access = TripAccess(
@@ -230,131 +373,11 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
                 result.members,
                 refresh,
               );
-              final trip = result.trip;
               final wide = MediaQuery.sizeOf(context).width >= 740;
-              final cover =
-                  wide &&
-                  (trip['destination'] as String).toLowerCase().contains(
-                    'lisboa',
-                  );
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(
-                    margin: EdgeInsets.fromLTRB(
-                      wide ? 18 : 10,
-                      wide ? 22 : 10,
-                      wide ? 18 : 10,
-                      7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: ink,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(
-                            child: Padding(
-                              padding: EdgeInsets.symmetric(
-                                horizontal: wide ? 26 : 16,
-                                vertical: wide ? 21 : 12,
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    '${trip['destination']} · ${roleLabel(trip['role'])}${access.archived ? ' · Archivado' : ''}',
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: butter,
-                                    ),
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  const SizedBox(height: 5),
-                                  Text(
-                                    trip['title'],
-                                    style: display(
-                                      wide ? 38 : 28,
-                                      color: sheet,
-                                    ),
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  const SizedBox(height: 7),
-                                  Text(
-                                    '${dateLabel(trip['start_date'])} – ${dateLabel(trip['end_date'])}',
-                                    style: const TextStyle(
-                                      color: paper,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                  if ((trip['description'] as String?)
-                                          ?.trim()
-                                          .isNotEmpty ==
-                                      true)
-                                    Padding(
-                                      padding: const EdgeInsets.only(top: 4),
-                                      child: Text(
-                                        trip['description'],
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: Color(0xffd0dcd4),
-                                          fontSize: 13,
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          if (access.owner)
-                            Align(
-                              alignment: Alignment.topRight,
-                              child: PopupMenuButton<String>(
-                                tooltip: 'Gestionar viaje',
-                                icon: const Icon(
-                                  Icons.more_horiz,
-                                  color: sheet,
-                                ),
-                                enabled: !managing,
-                                onSelected: (value) => manage(value, access),
-                                itemBuilder: (_) => [
-                                  if (!access.archived)
-                                    const PopupMenuItem(
-                                      value: 'edit',
-                                      child: Text('Editar viaje'),
-                                    ),
-                                  PopupMenuItem(
-                                    value: 'archive',
-                                    child: Text(
-                                      access.archived
-                                          ? 'Reactivar viaje'
-                                          : 'Archivar viaje',
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          if (cover)
-                            SizedBox(
-                              width: 245,
-                              child: Image.asset(
-                                poster,
-                                fit: BoxFit.cover,
-                                excludeFromSemantics: true,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
+                  _buildHeader(access, wide: wide),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: SignatureTabs(
@@ -372,14 +395,10 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
                       ],
                       selected: tab,
                       onSelect: (next) {
-                        if (next != tab) {
-                          setState(() => tab = next);
-                          unawaited(refresh());
-                        }
+                        if (next != tab) unawaited(refresh(section: next));
                       },
                     ),
                   ),
-                  const Divider(height: 1),
                   if (tab == 0 && connectivity != null)
                     Padding(
                       padding: const EdgeInsets.symmetric(
@@ -391,12 +410,27 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
                   Expanded(
                     child: Padding(
                       padding: EdgeInsets.symmetric(horizontal: wide ? 12 : 0),
-                      child: switch (tab) {
-                        0 => Agenda(access: access, rows: result.items),
-                        1 => Expenses(access: access, rows: result.items),
-                        2 => Documents(access: access, rows: result.items),
-                        _ => Members(access: access, invitations: result.items),
-                      },
+                      child: tab == result.section
+                          ? TravelReveal(
+                              key: ValueKey(tab),
+                              milliseconds: 230,
+                              child: switch (tab) {
+                                0 => Agenda(access: access, rows: result.items),
+                                1 => Expenses(
+                                  access: access,
+                                  rows: result.items,
+                                ),
+                                2 => Documents(
+                                  access: access,
+                                  rows: result.items,
+                                ),
+                                _ => Members(
+                                  access: access,
+                                  invitations: result.items,
+                                ),
+                              },
+                            )
+                          : const Center(child: CircularProgressIndicator()),
                     ),
                   ),
                 ],

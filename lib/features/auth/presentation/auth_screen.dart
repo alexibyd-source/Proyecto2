@@ -145,11 +145,24 @@ class _AuthScreenState extends State<AuthScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(heading, style: display(42)),
-          const SizedBox(height: 9),
-          Text(
-            description,
-            style: const TextStyle(color: muted, fontSize: 16, height: 1.45),
+          TravelReveal(
+            key: ValueKey(heading),
+            milliseconds: 220,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(heading, style: display(42)),
+                const SizedBox(height: 9),
+                Text(
+                  description,
+                  style: const TextStyle(
+                    color: muted,
+                    fontSize: 16,
+                    height: 1.45,
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 26),
           if (!widget.recovery && mode == AuthMode.signUp) ...[
@@ -241,25 +254,34 @@ class _AuthScreenState extends State<AuthScreen> {
         child: LayoutBuilder(
           builder: (context, box) {
             final wide = box.maxWidth >= 840;
+            final panel = Card(
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding: EdgeInsets.all(wide ? 26 : 17),
+                child: inputs,
+              ),
+            );
             final content = wide
                 ? Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Expanded(
                         flex: 6,
-                        child: Postcard(
-                          height: (box.maxHeight * .59).clamp(310, 475),
+                        child: TravelReveal(
+                          child: Postcard(
+                            height: (box.maxHeight * .59).clamp(310, 475),
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 64),
-                      Expanded(flex: 4, child: inputs),
+                      const SizedBox(width: 30),
+                      Expanded(flex: 4, child: panel),
                     ],
                   )
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(20),
                         child: Image.asset(
                           poster,
                           height: box.maxHeight < 440 ? 80 : 145,
@@ -269,8 +291,8 @@ class _AuthScreenState extends State<AuthScreen> {
                           excludeFromSemantics: true,
                         ),
                       ),
-                      const SizedBox(height: 24),
-                      inputs,
+                      const SizedBox(height: 14),
+                      panel,
                     ],
                   );
             return Center(
