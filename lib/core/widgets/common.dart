@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
@@ -70,16 +72,96 @@ class ReidentifyButton extends StatelessWidget {
   );
 }
 
+const panelTimeout = Duration(seconds: 18);
+
+class LoadingPanel extends StatelessWidget {
+  const LoadingPanel({super.key, required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.travelColors;
+    return Semantics(
+      liveRegion: true,
+      child: ListView(
+        padding: const EdgeInsets.all(14),
+        children: [
+          Text(message, style: TextStyle(color: colors.onSurfaceVariant)),
+          const SizedBox(height: 10),
+          ExcludeSemantics(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final width in [.68, .47, .58])
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: colors.primaryContainer,
+                              borderRadius: BorderRadius.circular(11),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                FractionallySizedBox(
+                                  widthFactor: width,
+                                  child: Container(
+                                    height: 12,
+                                    decoration: BoxDecoration(
+                                      color: colors.surfaceContainerHigh,
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                FractionallySizedBox(
+                                  widthFactor: width * .65,
+                                  child: Container(
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      color: colors.surfaceContainerHigh,
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class AsyncPanel<T> extends StatelessWidget {
   const AsyncPanel({
     super.key,
     required this.future,
     required this.retry,
     required this.content,
+    this.loadingLabel = 'Cargando…',
+    this.errorLabel = 'No se pudo cargar el contenido',
   });
   final Future<T> future;
   final VoidCallback retry;
   final Widget Function(T) content;
+  final String loadingLabel, errorLabel;
 
   @override
   Widget build(BuildContext context) => FutureBuilder<T>(
@@ -87,24 +169,47 @@ class AsyncPanel<T> extends StatelessWidget {
     builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting &&
           !snapshot.hasData) {
-        return const Center(child: CircularProgressIndicator());
+        return LoadingPanel(message: loadingLabel);
       }
       if (snapshot.hasError) {
+        final failure = snapshot.error!;
         return Center(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(errorText(snapshot.error!), textAlign: TextAlign.center),
-                if (expiredSession(snapshot.error!))
-                  const ReidentifyButton()
-                else
-                  JournalButton.link(
-                    onPressed: retry,
-                    child: const Text('Reintentar'),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 430),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.cloud_off_outlined,
+                    size: 33,
+                    color: context.travelColors.onSurfaceVariant,
                   ),
-              ],
+                  const SizedBox(height: 10),
+                  Text(
+                    errorLabel,
+                    textAlign: TextAlign.center,
+                    style: display(25),
+                  ),
+                  const SizedBox(height: 7),
+                  Text(
+                    failure is TimeoutException
+                        ? 'La conexión está tardando más de lo habitual.'
+                        : errorText(failure),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 13),
+                  if (expiredSession(failure))
+                    const ReidentifyButton()
+                  else
+                    JournalButton.icon(
+                      onPressed: retry,
+                      icon: const Icon(Icons.refresh_rounded),
+                      label: const Text('Reintentar'),
+                    ),
+                ],
+              ),
             ),
           ),
         );

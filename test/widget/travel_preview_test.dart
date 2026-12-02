@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:viaje_en_comun/core/services/backend.dart';
+import 'package:viaje_en_comun/core/widgets/common.dart'
+    show LoadingPanel, panelTimeout;
 import 'package:viaje_en_comun/core/widgets/journal.dart';
 import 'package:viaje_en_comun/features/trips/presentation/trip_navigation.dart';
 import 'package:viaje_en_comun/features/trips/presentation/trip_screen.dart';
@@ -100,16 +102,7 @@ void main() {
     tester,
   ) async {
     final backend = _SlowExpenses();
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: travelTheme(),
-        locale: const Locale('es', 'ES'),
-        supportedLocales: const [Locale('es', 'ES')],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
-        home: TripScreen(backend: backend, id: 'lisboa'),
-      ),
-    );
-    await tester.pumpAndSettle();
+    await _pumpTrip(tester, backend);
     expect(find.text('Visita a Belém'), findsOneWidget);
 
     await tester.tap(find.text('Gastos'));
@@ -118,7 +111,8 @@ void main() {
     final menu = find.byType(TripNavigation);
     expect(tester.widget<TripNavigation>(menu).selected, TripSection.expenses);
     expect(find.text('Reparto de gastos'), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Cargando gastos…'), findsOneWidget);
+    expect(find.byType(LoadingPanel), findsOneWidget);
     expect(find.text('Visita a Belém'), findsNothing);
 
     await tester.tap(find.text('Documentos'));
@@ -132,8 +126,33 @@ void main() {
     await tester.tap(find.text('Gastos'));
     await tester.pumpAndSettle();
     expect(find.text('Ver balance'), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(LoadingPanel), findsNothing);
   });
+
+  testWidgets(
+    'Un tiempo de espera conserva la navegación y permite reintentar',
+    (tester) async {
+      final backend = _SlowExpenses();
+      await _pumpTrip(tester, backend);
+      await tester.tap(find.text('Gastos'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LoadingPanel), findsOneWidget);
+
+      await tester.pump(panelTimeout);
+      await tester.pumpAndSettle();
+      expect(find.text('No se pudo cargar esta sección'), findsOneWidget);
+      expect(find.text('Escapada a Lisboa'), findsOneWidget);
+      expect(find.text('Documentos'), findsOneWidget);
+
+      await tester.tap(find.text('Reintentar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ver balance'), findsOneWidget);
+      expect(find.text('Reintentar'), findsNothing);
+
+      backend.release.complete();
+      await tester.pumpAndSettle();
+    },
+  );
 
   testWidgets('La demo abre documentos, miembros, perfil y acceso', (
     tester,
@@ -250,12 +269,26 @@ void main() {
   }
 }
 
+Future<void> _pumpTrip(WidgetTester tester, Backend backend) async {
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: travelTheme(),
+      locale: const Locale('es', 'ES'),
+      supportedLocales: const [Locale('es', 'ES')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      home: TripScreen(backend: backend, id: 'lisboa'),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
 class _SlowExpenses extends preview.LisboaPreview {
   final release = Completer<void>();
+  int attempts = 0;
 
   @override
   Future<List<RowData>> expenses(String id) async {
-    await release.future;
+    if (attempts++ == 0) await release.future;
     return super.expenses(id);
   }
 }

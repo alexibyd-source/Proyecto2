@@ -23,7 +23,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   GoTrueClient get auth => widget.backend.client.auth;
 
-  Future<String> loadName() => widget.backend.profileName();
+  Future<String> loadName() =>
+      widget.backend.profileName().timeout(panelTimeout);
 
   Future<void> runAction(
     Future<void> Function() action, {
@@ -128,6 +129,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       top: false,
       child: AsyncPanel(
         future: profile,
+        loadingLabel: 'Cargando tu perfil…',
+        errorLabel: 'No se pudo cargar tu perfil',
         retry: () => setState(() {
           profile = loadName();
         }),

@@ -74,7 +74,9 @@ class TripsScreen extends StatefulWidget {
 }
 
 class _TripsScreenState extends State<TripsScreen> {
-  late Future<List<RowData>> data = widget.backend.trips();
+  late Future<List<RowData>> data = widget.backend.trips().timeout(
+    panelTimeout,
+  );
   bool archived = false;
   bool signingOut = false;
   final search = TextEditingController();
@@ -87,7 +89,7 @@ class _TripsScreenState extends State<TripsScreen> {
   }
 
   Future<void> refresh() async {
-    final request = widget.backend.trips();
+    final request = widget.backend.trips().timeout(panelTimeout);
     setState(() {
       data = request;
     });
@@ -409,6 +411,8 @@ class _TripsScreenState extends State<TripsScreen> {
       child: AsyncPanel(
         future: data,
         retry: refresh,
+        loadingLabel: 'Cargando tus viajes…',
+        errorLabel: 'No se pudieron cargar tus viajes',
         content: (rows) {
           final active = rows
               .where((row) => row['archived_at'] == null)

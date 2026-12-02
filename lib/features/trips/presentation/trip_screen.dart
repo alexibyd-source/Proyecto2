@@ -12,12 +12,7 @@ import '../../members/presentation/members.dart';
 import 'trip_navigation.dart';
 import 'trips_screen.dart';
 
-typedef TripData = ({
-  RowData trip,
-  List<RowData> members,
-  List<RowData> items,
-  TripSection section,
-});
+typedef TripOverview = ({RowData trip, List<RowData> members});
 
 class TripAccess {
   TripAccess(this.backend, this.trip, this.members, this.refresh);
@@ -99,7 +94,8 @@ class TripScreen extends StatefulWidget {
 
 class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
   TripSection tab = TripSection.agenda;
-  late Future<TripData> data;
+  late Future<TripOverview> overview;
+  late Future<List<RowData>> sectionData;
   RealtimeChannel? channel;
   Timer? debounce;
   bool reconnecting = false;
@@ -109,7 +105,10 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    data = load(tab);
+    overview = _loadOverview().timeout(panelTimeout);
+    sectionData = _loadSection(tab, overview);
+    // The section panel mounts once the overview is available.
+    sectionData.ignore();
     WidgetsBinding.instance.addObserver(this);
     if (widget.backend.preview) return;
     channel = widget.backend.client
@@ -163,11 +162,22 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  Future<TripData> load(TripSection selected) async {
+  Future<TripOverview> _loadOverview() async {
     final backend = widget.backend;
     final id = widget.id;
     final trip = await backend.trip(id);
-    final items = switch (selected) {
+    final members = await backend.members(id);
+    return (trip: trip, members: members);
+  }
+
+  Future<List<RowData>> _loadSection(
+    TripSection selected,
+    Future<TripOverview> tripOverview,
+  ) async {
+    final trip = (await tripOverview).trip;
+    final backend = widget.backend;
+    final id = widget.id;
+    final request = switch (selected) {
       TripSection.agenda => backend.activities(id),
       TripSection.expenses => backend.expenses(id),
       TripSection.documents => backend.documents(id),
@@ -176,22 +186,20 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
             ? backend.invites(id)
             : Future.value(<RowData>[]),
     };
-    final rows = await items;
-    return (
-      trip: trip,
-      members: await backend.members(id),
-      items: rows,
-      section: selected,
-    );
+    return request.timeout(panelTimeout);
   }
 
   Future<void> refresh({TripSection? section}) async {
     if (!mounted) return;
     final selected = section ?? tab;
-    final request = load(selected);
+    final tripOverview = section == null
+        ? _loadOverview().timeout(panelTimeout)
+        : overview;
+    final request = _loadSection(selected, tripOverview);
     setState(() {
       tab = selected;
-      data = request;
+      overview = tripOverview;
+      sectionData = request;
     });
     try {
       await request;
@@ -362,18 +370,9 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildSection(
-    TripData result,
-    TripAccess access, {
-    required bool wide,
-  }) {
+  Widget _buildSection(TripAccess access, {required bool wide}) {
     final colors = context.travelColors;
-    final content = switch (result.section) {
-      TripSection.agenda => Agenda(access: access, rows: result.items),
-      TripSection.expenses => Expenses(access: access, rows: result.items),
-      TripSection.documents => Documents(access: access, rows: result.items),
-      TripSection.members => Members(access: access, invitations: result.items),
-    };
+    final section = tab;
     return Material(
       color: colors.surfaceContainerLow,
       shape: RoundedRectangleBorder(
@@ -427,18 +426,28 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
               child: Text(connectivity!),
             ),
           Expanded(
-            child: tab == result.section
-                ? TravelReveal(
-                    key: ValueKey(tab),
-                    milliseconds: 240,
-                    child: content,
-                  )
-                : const Center(
-                    child: SizedBox.square(
-                      dimension: 24,
-                      child: CircularProgressIndicator(strokeWidth: 2.5),
-                    ),
+            child: AsyncPanel(
+              key: ValueKey(section),
+              future: sectionData,
+              loadingLabel: 'Cargando ${section.label.toLowerCase()}…',
+              errorLabel: 'No se pudo cargar esta sección',
+              retry: () => unawaited(refresh(section: section)),
+              content: (rows) => TravelReveal(
+                milliseconds: 240,
+                child: switch (section) {
+                  TripSection.agenda => Agenda(access: access, rows: rows),
+                  TripSection.expenses => Expenses(access: access, rows: rows),
+                  TripSection.documents => Documents(
+                    access: access,
+                    rows: rows,
                   ),
+                  TripSection.members => Members(
+                    access: access,
+                    invitations: rows,
+                  ),
+                },
+              ),
+            ),
           ),
         ],
       ),
@@ -463,8 +472,10 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1200),
           child: AsyncPanel(
-            future: data,
+            future: overview,
             retry: refresh,
+            loadingLabel: 'Cargando el viaje…',
+            errorLabel: 'No se pudo abrir el viaje',
             content: (result) {
               final access = TripAccess(
                 widget.backend,
@@ -482,7 +493,7 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
                       if (next != tab) unawaited(refresh(section: next));
                     },
                   );
-                  final section = _buildSection(result, access, wide: wide);
+                  final section = _buildSection(access, wide: wide);
                   return Padding(
                     padding: EdgeInsets.fromLTRB(
                       wide ? 18 : 10,

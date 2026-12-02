@@ -21,17 +21,7 @@
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Organiza tus viajes, itinerarios y gastos en grupo.">
 
-  <!--
-    Uncomment the tag below to lay the app out underneath the parts of the
-    screen that the device obstructs, such as a display cutout, the rounded
-    corners of the screen, or a home indicator.
-
-    Without it, the browser keeps the app clear of them, and `SafeArea` and
-    `MediaQuery.paddingOf` report no padding. With it, the app covers the whole
-    screen, and it is up to the app to keep its own content out of the way,
-    which is what `SafeArea` is for.
-  -->
-  <!-- <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"> -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -45,16 +35,127 @@
 
   <title>ViajeTogether</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    body { margin: 0; }
+
+    #startup {
+      --background: #f3f5f2;
+      --surface: #fcfdfa;
+      --text: #142e37;
+      --muted: #4c6263;
+      --accent: #176054;
+      --placeholder: #e0f0e7;
+      --border: #dbe3dd;
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      overflow: auto;
+      padding: 18px;
+      background: var(--background);
+      color: var(--text);
+      font: 16px/1.5 system-ui, sans-serif;
+    }
+
+    .startup-card {
+      box-sizing: border-box;
+      width: min(100%, 430px);
+      padding: clamp(20px, 5vw, 32px);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      background: var(--surface);
+    }
+
+    .startup-card img { border-radius: 12px; }
+    .startup-card h1 { margin: 6px 0; font: bold 32px/1.12 Georgia, serif; }
+    .startup-card p { margin: 0; color: var(--muted); }
+    .startup-placeholder { margin-top: 20px; animation: startup-pulse 1.6s ease-in-out infinite alternate; }
+    .startup-placeholder div {
+      width: 100%;
+      height: 13px;
+      margin-top: 9px;
+      border-radius: 9px;
+      background: var(--placeholder);
+    }
+    .startup-placeholder div:nth-child(2) { width: 69%; }
+    .startup-placeholder div:nth-child(3) { width: 84%; }
+    .startup-card button {
+      margin-top: 16px;
+      padding: 10px 15px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--accent);
+      color: var(--surface);
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .startup-card button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+    @keyframes startup-pulse { from { opacity: .58; } to { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .startup-placeholder { animation: none; } }
+    @media (prefers-color-scheme: dark) {
+      #startup {
+        --background: #101c22;
+        --surface: #17282e;
+        --text: #edf5f2;
+        --muted: #b7cbc4;
+        --accent: #a4dcc7;
+        --placeholder: #22413a;
+        --border: #385158;
+      }
+    }
+  </style>
+  <noscript><style>.startup-pending { display: none; }</style></noscript>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
+  <main id="startup">
+    <div class="startup-card">
+      <img src="icons/Icon-192.png" width="46" height="46" alt="">
+      <h1>ViajeTogether</h1>
+      <p id="startup-message" class="startup-pending" role="status">Abriendo la aplicación…</p>
+      <div id="startup-placeholder" class="startup-placeholder startup-pending" aria-hidden="true">
+        <div></div><div></div><div></div>
+      </div>
+      <button id="startup-retry" type="button" hidden>Volver a cargar</button>
+      <noscript>
+        <p>Activa JavaScript en tu navegador para abrir ViajeTogether.</p>
+      </noscript>
+    </div>
+  </main>
+  <script>
+    (() => {
+      const screen = document.getElementById('startup');
+      const message = document.getElementById('startup-message');
+      const placeholder = document.getElementById('startup-placeholder');
+      const retry = document.getElementById('startup-retry');
 
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
+      function showProblem(text) {
+        message.textContent = text;
+        placeholder.hidden = true;
+        retry.hidden = false;
+      }
+
+      const timer = window.setTimeout(() => {
+        showProblem('La aplicación está tardando en abrirse. Puedes esperar o volver a cargar.');
+      }, 18000);
+
+      function handleScriptError(event) {
+        if (!(event.target instanceof HTMLScriptElement)) return;
+        window.clearTimeout(timer);
+        showProblem('No se pudo iniciar ViajeTogether. Comprueba tu conexión y vuelve a cargar.');
+      }
+
+      retry.addEventListener('click', () => window.location.reload());
+      window.addEventListener('error', handleScriptError, true);
+      window.addEventListener('flutter-first-frame', () => {
+        window.clearTimeout(timer);
+        window.removeEventListener('error', handleScriptError, true);
+        screen.remove();
+      }, { once: true });
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
