@@ -276,7 +276,7 @@ FormField<String> selectField(
       onTap: () async {
         final value = await showModalBottomSheet<String>(
           context: state.context,
-          backgroundColor: sheet,
+          backgroundColor: state.context.travelColors.surface,
           useSafeArea: true,
           shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -311,7 +311,10 @@ FormField<String> selectField(
                           child: JournalRow(
                             title: Text(entry.value),
                             trailing: state.value == entry.key
-                                ? const Icon(Icons.check, color: ember)
+                                ? Icon(
+                                    Icons.check,
+                                    color: context.travelColors.primary,
+                                  )
                                 : null,
                             onTap: () => Navigator.pop(context, entry.key),
                           ),
@@ -331,7 +334,10 @@ FormField<String> selectField(
       child: InputDecorator(
         decoration: field(label).copyWith(
           errorText: state.errorText,
-          suffixIcon: const Icon(Icons.expand_more, color: pine),
+          suffixIcon: Icon(
+            Icons.expand_more,
+            color: state.context.travelColors.primary,
+          ),
         ),
         child: Text(
           options[state.value] ?? 'Seleccionar',

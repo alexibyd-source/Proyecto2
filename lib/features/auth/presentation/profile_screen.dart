@@ -23,14 +23,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   GoTrueClient get auth => widget.backend.client.auth;
 
-  Future<String> loadName() async {
-    final row = await widget.backend.client
-        .from('profiles')
-        .select('display_name')
-        .eq('id', widget.backend.user)
-        .single();
-    return row['display_name'] as String;
-  }
+  Future<String> loadName() => widget.backend.profileName();
 
   Future<void> runAction(
     Future<void> Function() action, {
@@ -140,7 +133,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         }),
         content: (initialName) {
           final name = savedName ?? initialName;
-          final email = auth.currentUser?.email;
+          final email = widget.backend.userEmail;
+          final readOnly = widget.backend.preview || busy;
           final initials = name
               .trim()
               .split(RegExp(r'\s+'))
@@ -156,7 +150,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 key: nameForm,
                 child: TextFormField(
                   initialValue: initialName,
-                  enabled: !busy,
+                  enabled: !readOnly,
                   decoration: field('Nombre visible'),
                   textCapitalization: TextCapitalization.words,
                   autofillHints: const [AutofillHints.name],
@@ -175,7 +169,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   icon: const Icon(Icons.check),
                   label: const Text('Guardar nombre'),
                   onPressed:
-                      busy || draftName == null || draftName!.trim() == name
+                      readOnly || draftName == null || draftName!.trim() == name
                       ? null
                       : saveName,
                 ),
@@ -191,16 +185,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 title: const Text('Correo de acceso'),
                 subtitle: Text(email ?? 'Correo no disponible'),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: email == null || busy ? null : () => changeEmail(email),
+                onTap: email == null || readOnly
+                    ? null
+                    : () => changeEmail(email),
               ),
-              const Divider(height: 1, color: rule),
+              const Divider(height: 1),
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.lock_outline),
                 title: const Text('Cambiar contraseña'),
                 subtitle: const Text('Solicita un enlace por correo.'),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: email == null || busy
+                onTap: email == null || readOnly
                     ? null
                     : () => confirmAction(
                         title: 'Cambiar contraseña',
@@ -214,16 +210,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         success: 'Enlace enviado. Revisa tu correo.',
                       ),
               ),
-              const Divider(height: 1, color: rule),
+              const Divider(height: 1),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.logout, color: ember),
-                title: const Text(
+                leading: Icon(Icons.logout, color: context.travelColors.error),
+                title: Text(
                   'Cerrar sesión',
-                  style: TextStyle(color: ember),
+                  style: TextStyle(color: context.travelColors.error),
                 ),
                 subtitle: const Text('En este dispositivo.'),
-                onTap: busy
+                onTap: readOnly
                     ? null
                     : () => confirmAction(
                         title: 'Cerrar sesión',
@@ -247,7 +243,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: ink,
+                        color: navy,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
@@ -255,7 +251,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           CircleAvatar(
                             radius: 27,
                             backgroundColor: butter,
-                            foregroundColor: ink,
+                            foregroundColor: navy,
                             child: Text(
                               initials,
                               style: const TextStyle(
@@ -267,7 +263,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           Expanded(
                             child: Text(
                               name,
-                              style: display(28).copyWith(color: sheet),
+                              style: display(28, color: onDark),
                             ),
                           ),
                         ],
@@ -278,7 +274,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     if (failure case final error?) ...[
                       Text(
                         errorText(error),
-                        style: const TextStyle(color: ember),
+                        style: TextStyle(color: context.travelColors.error),
                       ),
                       if (expiredSession(error)) const ReidentifyButton(),
                       const SizedBox(height: 12),
@@ -322,9 +318,9 @@ class _ProfileSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: sheet,
+    color: context.travelColors.surface,
     shape: RoundedRectangleBorder(
-      side: const BorderSide(color: rule),
+      side: BorderSide(color: context.travelColors.outlineVariant),
       borderRadius: BorderRadius.circular(12),
     ),
     child: Padding(

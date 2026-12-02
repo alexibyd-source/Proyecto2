@@ -16,6 +16,7 @@ dependencies:
   file_picker: ^8.1.7
   url_launcher: ^6.3.0
   material_ui: ^1.11.1
+  shared_preferences: ^2.5.6
   web: ^1.1.1
 
 dev_dependencies:
@@ -28,6 +29,7 @@ flutter:
 
   assets:
     - assets/images/lisboa.jpg
+    - supabase/seed/billete.png
     - assets/images/viajetogether-mark.png
   fonts:
     - family: DMSans

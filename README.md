@@ -5,7 +5,7 @@ Aplicación Flutter para organizar viajes en grupo, compartir la agenda en direc
 ## Instalación
 
 1. Instala Flutter **3.50.1** con Dart **3.14.0**, versiones usadas en el desarrollo. Para Android utiliza un SDK y un emulador o teléfono. Para iOS necesitas macOS, Xcode y un simulador o teléfono.
-2. Crea un proyecto de Supabase para la demo. En **Authentication → URL Configuration**, añade `viajeencomun://auth/callback` a las URL de redirección. Mantén habilitado el proveedor de correo y configura el envío de confirmaciones y recuperación con cuentas que puedan recibir correo para probar esos flujos.
+2. Crea un proyecto de Supabase para la demo. En **Authentication → URL Configuration**, añade `viajeencomun://auth/callback` a las URL de redirección. Mantén habilitado el proveedor de correo y sigue los pasos de [Resend para los correos de autenticación](#resend-para-los-correos-de-autenticación).
 3. Ejecuta [la migración](supabase/migrations/202611260001_viaje.sql) en el SQL Editor de un proyecto nuevo. Si ya usas Supabase CLI vinculada a tu proyecto, también puedes aplicar la migración con `supabase db push`. Comprueba que Realtime está habilitado.
 4. Copia la URL del proyecto y la clave **publicable** del diálogo Connect. En la raíz, ejecuta estos comandos sustituyendo los valores de ejemplo.
 
@@ -16,6 +16,25 @@ flutter run -d <DISPOSITIVO> --dart-define="SUPABASE_URL=https://TU_PROYECTO.sup
 ```
 
 Abre la misma app en el dispositivo o emulador que recibirá el enlace de recuperación. Las claves de servicio y las contraseñas quedan fuera del código fuente.
+
+## Resend para los correos de autenticación
+
+Supabase Auth genera los enlaces de confirmación, recuperación y cambio de correo. Al activar el SMTP personalizado, Resend entrega esos mensajes, incluidos los que se solicitan con **Reenviar enlace**.
+
+1. Verifica tu dominio en Resend y crea una clave con permiso de envío. Desactiva el seguimiento de clics para evitar que Resend reescriba los enlaces de autenticación. [Guía de SMTP de Supabase](https://supabase.com/docs/guides/auth/auth-smtp)
+2. En Supabase, abre **Authentication → Email → SMTP Settings** y activa **Enable custom SMTP**. Guarda los siguientes valores. [Guía oficial de Resend para Supabase](https://resend.com/docs/send-with-supabase-smtp)
+
+   | Campo | Valor |
+   | --- | --- |
+   | Sender email | Una dirección de tu dominio verificado, por ejemplo `no-reply@correo.tudominio.es` |
+   | Sender name | `ViajeTogether` |
+   | Host | `smtp.resend.com` |
+   | Port | `465` |
+   | Username | `resend` |
+   | Password | Tu clave de API de Resend |
+
+3. En **Authentication → Sign In / Providers → Email**, comprueba que **Confirm email** esté activado para probar el registro y reenvío. Guarda la clave de Resend solo en la configuración SMTP de Supabase.
+4. Registra una cuenta con un buzón de prueba al que tengas acceso. Antes de confirmarla, usa **Reenviar enlace** cuando haya pasado el intervalo de reenvío de Supabase. Comprueba en **Emails** de Resend que se entregaron los mensajes, abre el último enlace en el mismo navegador o dispositivo y verifica que puedes iniciar sesión. Repite la comprobación con **Recuperar contraseña**.
 
 ## Publicar en GitHub Pages
 
@@ -87,7 +106,7 @@ Para recorrer las pantallas de Flutter con los datos de Lisboa sin configurar un
 flutter run -d chrome --web-hostname 127.0.0.1 --web-port 7357 -t tool/preview.dart
 ```
 
-La vista previa utiliza el rol lector. Permite consultar la agenda, el detalle de los gastos, el balance, la lista de documentos y los miembros.
+Abre **Explorar viaje** para ver la agenda de Lisboa, consultar gastos y el balance, abrir el billete de ejemplo y revisar miembros e invitaciones. En **Archivados** encontrarás el viaje de Sintra. En el menú **Mi cuenta** puedes abrir **Mi perfil** y **Demo de acceso** para probar el registro, el reenvío de confirmación y la recuperación de contraseña. Los datos del viaje son de solo lectura y los correos se simulan.
 
 ### Conectar la versión de Chrome a Supabase
 

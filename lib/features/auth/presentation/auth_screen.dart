@@ -30,12 +30,26 @@ class _AuthScreenState extends State<AuthScreen> {
   String? message;
   bool busy = false;
   bool needsConfirmation = false;
+  bool showPassword = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.backend.preview) {
+      email = widget.backend.userEmail ?? '';
+      name = 'Lucía Santos';
+    }
+  }
 
   static const confirmationHelp =
       'Abre el enlace de confirmación en este mismo navegador. Después puedes iniciar sesión con tu correo y contraseña.';
 
   Future<void> resendConfirmation() async {
     if (busy || validEmail(email) != null) return;
+    if (widget.backend.preview) {
+      setState(() => message = 'Reenvío simulado para ${email.trim()}.');
+      return;
+    }
     setState(() => busy = true);
     try {
       await widget.backend.client.auth.resend(
@@ -54,12 +68,37 @@ class _AuthScreenState extends State<AuthScreen> {
   void changeMode(AuthMode next) => setState(() {
     mode = next;
     message = null;
+    showPassword = false;
   });
 
   Future<void> submit() async {
     if (busy || !form.currentState!.validate()) return;
     form.currentState!.save();
     FocusScope.of(context).unfocus();
+    if (showPassword) setState(() => showPassword = false);
+    if (widget.backend.preview) {
+      if (widget.recovery || mode == AuthMode.signIn) {
+        widget.onRecovered();
+      } else if (mode == AuthMode.signUp) {
+        setState(() {
+          mode = AuthMode.signIn;
+          needsConfirmation = true;
+          message = 'Registro simulado para ${email.trim()}.';
+        });
+      } else {
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute(
+            builder: (context) => AuthScreen(
+              backend: widget.backend,
+              recovery: true,
+              notice: 'Enlace de recuperación simulado para ${email.trim()}.',
+              onRecovered: () => Navigator.of(context).pop(),
+            ),
+          ),
+        );
+      }
+      return;
+    }
     setState(() {
       busy = true;
       message = null;
@@ -155,8 +194,8 @@ class _AuthScreenState extends State<AuthScreen> {
                 const SizedBox(height: 9),
                 Text(
                   description,
-                  style: const TextStyle(
-                    color: muted,
+                  style: TextStyle(
+                    color: context.travelColors.onSurfaceVariant,
                     fontSize: 16,
                     height: 1.45,
                   ),
@@ -197,11 +236,31 @@ class _AuthScreenState extends State<AuthScreen> {
           if (widget.recovery || mode != AuthMode.reset) ...[
             KeyedSubtree(
               key: ValueKey(mode),
-              child: textField(
-                widget.recovery ? 'Nueva contraseña' : 'Contraseña',
-                null,
-                (v) => password = v,
-                secret: true,
+              child: TextFormField(
+                initialValue: widget.backend.preview ? 'ViajeDemo2030!' : null,
+                decoration: InputDecoration(
+                  labelText: widget.recovery
+                      ? 'Nueva contraseña'
+                      : 'Contraseña',
+                  suffixIcon: IconButton(
+                    tooltip: showPassword
+                        ? 'Ocultar contraseña'
+                        : 'Mostrar contraseña',
+                    onPressed: () =>
+                        setState(() => showPassword = !showPassword),
+                    icon: Icon(
+                      showPassword
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                    ),
+                  ),
+                ),
+                onSaved: (value) => password = value ?? '',
+                obscureText: !showPassword,
+                autocorrect: false,
+                enableSuggestions: false,
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => submit(),
                 validator: !widget.recovery && mode == AuthMode.signIn
                     ? requiredText
                     : validPassword,
@@ -248,17 +307,23 @@ class _AuthScreenState extends State<AuthScreen> {
       ),
     );
     return Scaffold(
-      appBar: const Masthead(),
+      appBar: Masthead(back: widget.backend.preview),
       body: SafeArea(
         top: false,
         child: LayoutBuilder(
           builder: (context, box) {
             final wide = box.maxWidth >= 840;
-            final panel = Card(
-              margin: EdgeInsets.zero,
+            final panel = Material(
+              color: context.travelColors.surface,
+              borderRadius: BorderRadius.circular(26),
               child: Padding(
-                padding: EdgeInsets.all(wide ? 26 : 17),
-                child: inputs,
+                padding: EdgeInsets.all(wide ? 36 : 20),
+                child: AnimatedSize(
+                  alignment: Alignment.topCenter,
+                  duration: travelMotion(context, 240),
+                  curve: Curves.easeOutCubic,
+                  child: inputs,
+                ),
               ),
             );
             final content = wide
@@ -269,41 +334,50 @@ class _AuthScreenState extends State<AuthScreen> {
                         flex: 6,
                         child: TravelReveal(
                           child: Postcard(
-                            height: (box.maxHeight * .59).clamp(310, 475),
+                            height: (box.maxHeight * .68).clamp(340, 540),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 30),
+                      const SizedBox(width: 18),
                       Expanded(flex: 4, child: panel),
                     ],
                   )
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(20),
-                        child: Image.asset(
-                          poster,
-                          height: box.maxHeight < 440 ? 80 : 145,
-                          width: double.infinity,
-                          fit: BoxFit.cover,
-                          alignment: const Alignment(0, .22),
-                          excludeFromSemantics: true,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
+                      Postcard(height: box.maxHeight < 440 ? 86 : 143),
+                      const SizedBox(height: 12),
                       panel,
                     ],
                   );
-            return Center(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.symmetric(
-                  horizontal: wide ? 40 : 20,
-                  vertical: wide ? 44 : 20,
-                ),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: wide ? 1120 : 480),
-                  child: content,
+            return TravelBackdrop(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: wide ? 34 : 14,
+                    vertical: wide ? 30 : 14,
+                  ),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: wide ? 1120 : 480),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: const Color(0x24ffffff),
+                        border: Border.all(color: const Color(0x3cffffff)),
+                        borderRadius: BorderRadius.circular(34),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x37102733),
+                            blurRadius: 46,
+                            offset: Offset(0, 20),
+                          ),
+                        ],
+                      ),
+                      child: Padding(
+                        padding: EdgeInsets.all(wide ? 14 : 8),
+                        child: content,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             );

@@ -4,6 +4,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'app/app.dart';
 import 'core/constants/branding.dart';
 import 'core/services/backend.dart';
+import 'core/widgets/journal.dart';
+import 'core/widgets/travel_appearance.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -23,15 +25,21 @@ class ConfigurationApp extends StatelessWidget {
   const ConfigurationApp({super.key});
 
   @override
-  Widget build(BuildContext context) => const MaterialApp(
-    title: appName,
-    home: Scaffold(
-      body: Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text(
-            '$appName\nConfigura SUPABASE_URL y SUPABASE_KEY para iniciar.',
-            textAlign: TextAlign.center,
+  Widget build(BuildContext context) => TravelAppearance(
+    builder: (mode) => MaterialApp(
+      title: appName,
+      theme: travelTheme(),
+      darkTheme: travelTheme(Brightness.dark),
+      themeMode: mode,
+      home: const Scaffold(
+        appBar: Masthead(),
+        body: Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              'Configura SUPABASE_URL y SUPABASE_KEY para iniciar.',
+              textAlign: TextAlign.center,
+            ),
           ),
         ),
       ),

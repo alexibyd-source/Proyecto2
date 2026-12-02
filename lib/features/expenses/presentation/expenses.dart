@@ -95,12 +95,12 @@ class _ExpensesState extends State<Expenses> {
     Navigator.push<void>(
       context,
       MaterialPageRoute(
-        builder: (_) => _ExpensePage(
+        builder: (context) => _ExpensePage(
           title: 'Balance del viaje',
           children: [
             Container(
               decoration: BoxDecoration(
-                color: ink,
+                color: navy,
                 borderRadius: BorderRadius.circular(14),
               ),
               padding: const EdgeInsets.all(24),
@@ -115,7 +115,7 @@ class _ExpensesState extends State<Expenses> {
                           style: smallLabel.copyWith(color: butter),
                         ),
                         const SizedBox(height: 7),
-                        Text(money(total), style: display(42, color: sheet)),
+                        Text(money(total), style: display(42, color: onDark)),
                       ],
                     ),
                   ),
@@ -135,7 +135,10 @@ class _ExpensesState extends State<Expenses> {
                       const SizedBox(height: 6),
                       Text(
                         'Ha pagado ${money(entry.value.paid)} · Le corresponde ${money(entry.value.assigned)}',
-                        style: const TextStyle(fontSize: 14, color: muted),
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: context.travelColors.onSurfaceVariant,
+                        ),
                       ),
                       const Divider(height: 20),
                       Row(
@@ -147,7 +150,9 @@ class _ExpensesState extends State<Expenses> {
                                 ? Icons.north_east
                                 : Icons.check,
                             size: 19,
-                            color: entry.value.net < 0 ? ember : pine,
+                            color: entry.value.net < 0
+                                ? context.travelColors.error
+                                : context.travelColors.primary,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
@@ -166,7 +171,9 @@ class _ExpensesState extends State<Expenses> {
                             money(entry.value.net.abs()),
                             style: TextStyle(
                               fontWeight: FontWeight.w800,
-                              color: entry.value.net < 0 ? ember : pine,
+                              color: entry.value.net < 0
+                                  ? context.travelColors.error
+                                  : context.travelColors.primary,
                             ),
                           ),
                         ],

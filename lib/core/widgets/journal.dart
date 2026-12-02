@@ -1,19 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../constants/branding.dart';
+import 'travel_appearance.dart';
 
-const ink = Color(0xff142e37);
-const pine = Color(0xff176054);
-const ember = Color(0xffa53d2a);
-const paper = Color(0xfff3f5f2);
-const sheet = Color(0xfffcfdfa);
-const rule = Color(0xffdbe3dd);
-const muted = Color(0xff4c6263);
+const navy = Color(0xff142e37);
+const onDark = Color(0xfffcfdfa);
 const butter = Color(0xffffd77b);
-const mint = Color(0xffe0f0e7);
 const poster = 'assets/images/lisboa.jpg';
 
-TextStyle display(double size, {Color color = ink}) => TextStyle(
+extension TravelThemeContext on BuildContext {
+  ColorScheme get travelColors => Theme.of(this).colorScheme;
+}
+
+TextStyle display(double size, {Color? color}) => TextStyle(
   fontFamily: 'DMSerif',
   fontSize: size,
   height: 1.06,
@@ -25,26 +24,59 @@ const smallLabel = TextStyle(
   fontSize: 11,
   fontWeight: FontWeight.w700,
   letterSpacing: 1.4,
-  color: muted,
 );
 
-ThemeData travelTheme() {
+ThemeData travelTheme([Brightness brightness = Brightness.light]) {
+  final dark = brightness == Brightness.dark;
+  final scheme =
+      ColorScheme.fromSeed(
+        seedColor: const Color(0xff176054),
+        brightness: brightness,
+      ).copyWith(
+        primary: dark ? const Color(0xffa4dcc7) : const Color(0xff176054),
+        onPrimary: dark ? const Color(0xff102f28) : Colors.white,
+        primaryContainer: dark
+            ? const Color(0xff22413a)
+            : const Color(0xffe0f0e7),
+        onPrimaryContainer: dark
+            ? const Color(0xffbcf0da)
+            : const Color(0xff144c40),
+        surface: dark ? const Color(0xff17282e) : onDark,
+        onSurface: dark ? const Color(0xffedf5f2) : navy,
+        onSurfaceVariant: dark
+            ? const Color(0xffb7cbc4)
+            : const Color(0xff4c6263),
+        surfaceContainerLowest: dark ? const Color(0xff0f1b20) : Colors.white,
+        surfaceContainerLow: dark
+            ? const Color(0xff14242b)
+            : const Color(0xfffafbf8),
+        surfaceContainer: dark
+            ? const Color(0xff1d3036)
+            : const Color(0xfff3f5f2),
+        surfaceContainerHigh: dark
+            ? const Color(0xff233940)
+            : const Color(0xffeaf0eb),
+        surfaceContainerHighest: dark
+            ? const Color(0xff2b4449)
+            : const Color(0xffe0f0e7),
+        outline: dark ? const Color(0xff849e95) : const Color(0xff738783),
+        outlineVariant: dark
+            ? const Color(0xff385158)
+            : const Color(0xffdbe3dd),
+        secondary: dark ? butter : const Color(0xffa53d2a),
+        error: dark ? const Color(0xffffb6a4) : const Color(0xffa53d2a),
+        onError: dark ? const Color(0xff46190f) : Colors.white,
+        errorContainer: dark
+            ? const Color(0xff4c2b27)
+            : const Color(0xfff7e9df),
+      );
   final rounded = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(17),
   );
   final base = ThemeData(
     useMaterial3: true,
     fontFamily: 'DMSans',
-    colorScheme: ColorScheme.fromSeed(seedColor: pine).copyWith(
-      primary: pine,
-      onPrimary: Colors.white,
-      secondary: ember,
-      surface: sheet,
-      onSurface: ink,
-      onSurfaceVariant: muted,
-      outline: rule,
-      surfaceContainerHighest: mint,
-    ),
+    colorScheme: scheme,
   );
   OutlineInputBorder outline(Color color, [double width = 1]) =>
       OutlineInputBorder(
@@ -52,77 +84,80 @@ ThemeData travelTheme() {
         borderSide: BorderSide(color: color, width: width),
       );
   return base.copyWith(
-    scaffoldBackgroundColor: paper,
+    scaffoldBackgroundColor: dark
+        ? const Color(0xff101c22)
+        : const Color(0xfff3f5f2),
     textTheme: base.textTheme
-        .apply(bodyColor: ink, displayColor: ink)
+        .apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface)
         .copyWith(
-          headlineLarge: display(44),
-          headlineMedium: display(34),
-          titleLarge: display(26),
-          titleMedium: const TextStyle(
+          headlineLarge: display(44, color: scheme.onSurface),
+          headlineMedium: display(34, color: scheme.onSurface),
+          titleLarge: display(26, color: scheme.onSurface),
+          titleMedium: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w700,
-            color: ink,
+            color: scheme.onSurface,
           ),
         ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: sheet,
-      labelStyle: const TextStyle(
-        color: muted,
+      fillColor: scheme.surface,
+      labelStyle: TextStyle(
+        color: scheme.onSurfaceVariant,
         fontSize: 14,
         fontWeight: FontWeight.w600,
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 17, vertical: 16),
-      border: outline(rule),
-      enabledBorder: outline(rule),
-      focusedBorder: outline(pine, 2),
-      errorBorder: outline(ember),
-      focusedErrorBorder: outline(ember, 2),
+      border: outline(scheme.outlineVariant),
+      enabledBorder: outline(dark ? scheme.outline : scheme.outlineVariant),
+      focusedBorder: outline(scheme.primary, 2),
+      errorBorder: outline(scheme.error),
+      focusedErrorBorder: outline(scheme.error, 2),
     ),
     appBarTheme: AppBarThemeData(
-      backgroundColor: paper,
-      foregroundColor: ink,
+      backgroundColor: scheme.surface,
+      foregroundColor: scheme.onSurface,
       elevation: 0,
       scrolledUnderElevation: 0,
-      titleTextStyle: display(24),
+      titleTextStyle: display(24, color: scheme.onSurface),
       centerTitle: false,
     ),
-    dividerTheme: const DividerThemeData(color: rule, thickness: 1),
+    dividerTheme: DividerThemeData(color: scheme.outlineVariant, thickness: 1),
     cardTheme: CardThemeData(
-      color: sheet,
+      color: scheme.surface,
       elevation: 0,
       margin: const EdgeInsets.symmetric(vertical: 5),
-      shape: rounded.copyWith(side: const BorderSide(color: rule)),
+      shape: rounded.copyWith(side: BorderSide(color: scheme.outlineVariant)),
       clipBehavior: Clip.antiAlias,
     ),
-    listTileTheme: const ListTileThemeData(
-      iconColor: pine,
-      contentPadding: EdgeInsets.symmetric(horizontal: 18, vertical: 5),
+    listTileTheme: ListTileThemeData(
+      iconColor: scheme.primary,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 5),
       titleTextStyle: TextStyle(
         fontFamily: 'DMSans',
         fontSize: 17,
-        color: ink,
+        color: scheme.onSurface,
         fontWeight: FontWeight.w700,
       ),
       subtitleTextStyle: TextStyle(
         fontFamily: 'DMSans',
         fontSize: 14,
-        color: muted,
+        color: scheme.onSurfaceVariant,
         height: 1.48,
       ),
     ),
     popupMenuTheme: PopupMenuThemeData(
-      color: sheet,
-      shape: rounded.copyWith(side: const BorderSide(color: rule)),
+      color: scheme.surface,
+      shape: rounded.copyWith(side: BorderSide(color: scheme.outlineVariant)),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: sheet,
+      backgroundColor: scheme.surface,
       shape: rounded,
-      titleTextStyle: display(28),
+      titleTextStyle: display(28, color: scheme.onSurface),
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: ink,
+      backgroundColor: navy,
+      contentTextStyle: const TextStyle(color: onDark),
       actionTextColor: butter,
       behavior: SnackBarBehavior.floating,
       shape: rounded,
@@ -131,11 +166,11 @@ ThemeData travelTheme() {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
     ),
     switchTheme: SwitchThemeData(
-      trackOutlineColor: WidgetStateProperty.all(rule),
+      trackOutlineColor: WidgetStateProperty.all(scheme.outline),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: pine,
+        foregroundColor: scheme.primary,
         shape: rounded,
         textStyle: const TextStyle(
           fontFamily: 'DMSans',
@@ -187,11 +222,14 @@ class JournalButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final primary = _look == _ButtonLook.primary;
     final link = _look == _ButtonLook.link;
-    final fg = primary && !highlighted ? Colors.white : ink;
+    final colors = context.travelColors;
+    final fg = highlighted
+        ? navy
+        : (primary ? colors.onPrimary : colors.onSurface);
     final border = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(13),
       side: _look == _ButtonLook.outline
-          ? const BorderSide(color: rule)
+          ? BorderSide(color: colors.outlineVariant)
           : BorderSide.none,
     );
     return Semantics(
@@ -201,10 +239,10 @@ class JournalButton extends StatelessWidget {
         opacity: onPressed == null ? .5 : 1,
         child: Material(
           color: primary
-              ? (highlighted ? butter : pine)
+              ? (highlighted ? butter : colors.primary)
               : link
               ? Colors.transparent
-              : sheet,
+              : colors.surface,
           shape: border,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -212,10 +250,14 @@ class JournalButton extends StatelessWidget {
             customBorder: border,
             hoverColor: highlighted
                 ? const Color(0x15142e37)
-                : (primary ? Colors.white12 : mint),
+                : (primary
+                      ? colors.onPrimary.withValues(alpha: .12)
+                      : colors.primaryContainer),
             focusColor: highlighted
                 ? const Color(0x24142e37)
-                : (primary ? Colors.white24 : mint),
+                : (primary
+                      ? colors.onPrimary.withValues(alpha: .24)
+                      : colors.primaryContainer),
             mouseCursor: onPressed == null
                 ? SystemMouseCursors.basic
                 : SystemMouseCursors.click,
@@ -283,6 +325,99 @@ class TravelReveal extends StatelessWidget {
   }
 }
 
+class TravelBackdrop extends StatelessWidget {
+  const TravelBackdrop({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xff102733), Color(0xff143d46), Color(0xff206356)],
+      ),
+    ),
+    child: CustomPaint(painter: const _RoutePattern(), child: child),
+  );
+}
+
+class _RoutePattern extends CustomPainter {
+  const _RoutePattern();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final start = Offset(w * .08, h * .88);
+    final finish = Offset(w * .88, h * .23);
+    final route = Path()
+      ..moveTo(start.dx, start.dy)
+      ..cubicTo(w * .31, h * .30, w * .62, h * 1.04, finish.dx, finish.dy);
+    final dots = Paint()..color = const Color(0x66ffd77b);
+    for (final section in route.computeMetrics()) {
+      for (var distance = 6.0; distance < section.length - 6; distance += 9) {
+        canvas.drawCircle(
+          section.getTangentForOffset(distance)!.position,
+          1.3,
+          dots,
+        );
+      }
+    }
+    for (final stop in [start, finish]) {
+      canvas.drawCircle(stop, 4, dots);
+      canvas.drawCircle(
+        stop,
+        10,
+        Paint()
+          ..color = const Color(0x42ffd77b)
+          ..style = PaintingStyle.stroke,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RoutePattern oldDelegate) => false;
+}
+
+class LisboaIllustration extends StatefulWidget {
+  const LisboaIllustration({super.key, this.semanticLabel});
+
+  final String? semanticLabel;
+
+  @override
+  State<LisboaIllustration> createState() => _LisboaIllustrationState();
+}
+
+class _LisboaIllustrationState extends State<LisboaIllustration> {
+  bool hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final duration = travelMotion(context, 520);
+    return MouseRegion(
+      onEnter: (_) => setState(() => hovered = true),
+      onExit: (_) => setState(() => hovered = false),
+      child: ClipRect(
+        child: AnimatedScale(
+          scale: hovered && duration != Duration.zero ? 1.065 : 1,
+          duration: duration,
+          curve: Curves.easeOutCubic,
+          child: Image.asset(
+            poster,
+            fit: BoxFit.cover,
+            width: double.infinity,
+            height: double.infinity,
+            semanticLabel: widget.semanticLabel,
+            excludeFromSemantics: widget.semanticLabel == null,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class TravelCover extends StatelessWidget {
   const TravelCover({
     super.key,
@@ -300,17 +435,7 @@ class TravelCover extends StatelessWidget {
     child: Stack(
       fit: StackFit.passthrough,
       children: [
-        const Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [ink, Color(0xff23564f)],
-              ),
-            ),
-          ),
-        ),
+        const Positioned.fill(child: TravelBackdrop(child: SizedBox.expand())),
         if (showImage)
           Positioned.fill(
             left: portrait ? 0 : 175,
@@ -331,11 +456,11 @@ class TravelCover extends StatelessWidget {
                     ? const LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Colors.transparent, ink, ink],
+                        colors: [Colors.transparent, navy, navy],
                         stops: [0, .59, 1],
                       )
                     : const LinearGradient(
-                        colors: [ink, Color(0xf2142e37), Color(0x00142e37)],
+                        colors: [navy, Color(0xf2142e37), Color(0x00142e37)],
                         stops: [0, .47, .94],
                       ),
               ),
@@ -371,13 +496,15 @@ class Masthead extends StatelessWidget implements PreferredSizeWidget {
   Size get preferredSize => const Size.fromHeight(68);
   @override
   Widget build(BuildContext context) => Material(
-    color: sheet,
+    color: context.travelColors.surface,
     child: SafeArea(
       bottom: false,
       child: Container(
         height: 68,
-        decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: rule)),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(color: context.travelColors.outlineVariant),
+          ),
         ),
         child: Center(
           child: ConstrainedBox(
@@ -404,6 +531,7 @@ class Masthead extends StatelessWidget implements PreferredSizeWidget {
                       style: display(24),
                     ),
                   ),
+                  const TravelThemeMenu(),
                   ...actions,
                 ],
               ),
@@ -440,7 +568,10 @@ class JournalIcon extends StatelessWidget {
             dimension: 44,
             child: Center(
               child: IconTheme.merge(
-                data: const IconThemeData(size: 20, color: ink),
+                data: IconThemeData(
+                  size: 20,
+                  color: context.travelColors.onSurface,
+                ),
                 child: icon,
               ),
             ),
@@ -468,10 +599,11 @@ class SignatureTabs extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final compact = icons != null && constraints.maxWidth < 550;
+      final colors = context.travelColors;
       return Material(
-        color: sheet,
+        color: colors.surface,
         shape: RoundedRectangleBorder(
-          side: const BorderSide(color: rule),
+          side: BorderSide(color: colors.outlineVariant),
           borderRadius: BorderRadius.circular(16),
         ),
         clipBehavior: Clip.antiAlias,
@@ -490,7 +622,9 @@ class SignatureTabs extends StatelessWidget {
                       duration: travelMotion(context, 190),
                       curve: Curves.easeOutCubic,
                       decoration: BoxDecoration(
-                        color: selected == index ? mint : Colors.transparent,
+                        color: selected == index
+                            ? colors.primaryContainer
+                            : Colors.transparent,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Material(
@@ -515,7 +649,9 @@ class SignatureTabs extends StatelessWidget {
                                   Icon(
                                     icons![index],
                                     size: 19,
-                                    color: selected == index ? pine : muted,
+                                    color: selected == index
+                                        ? colors.onPrimaryContainer
+                                        : colors.onSurfaceVariant,
                                   ),
                                   SizedBox(
                                     width: compact ? 0 : 8,
@@ -532,7 +668,9 @@ class SignatureTabs extends StatelessWidget {
                                       fontWeight: selected == index
                                           ? FontWeight.w800
                                           : FontWeight.w600,
-                                      color: selected == index ? pine : muted,
+                                      color: selected == index
+                                          ? colors.onPrimaryContainer
+                                          : colors.onSurfaceVariant,
                                     ),
                                   ),
                                 ),
@@ -581,11 +719,14 @@ class JournalRow extends StatelessWidget {
               height: 42,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: mint,
+                color: context.travelColors.primaryContainer,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: IconTheme.merge(
-                data: const IconThemeData(color: pine, size: 22),
+                data: IconThemeData(
+                  color: context.travelColors.onPrimaryContainer,
+                  size: 22,
+                ),
                 child: leading!,
               ),
             ),
@@ -597,10 +738,10 @@ class JournalRow extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 DefaultTextStyle(
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'DMSans',
                     fontSize: 16,
-                    color: ink,
+                    color: context.travelColors.onSurface,
                     fontWeight: FontWeight.w700,
                   ),
                   child: title,
@@ -608,11 +749,11 @@ class JournalRow extends StatelessWidget {
                 if (subtitle != null) ...[
                   const SizedBox(height: 4),
                   DefaultTextStyle(
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'DMSans',
                       fontSize: 14,
                       height: 1.45,
-                      color: muted,
+                      color: context.travelColors.onSurfaceVariant,
                     ),
                     child: subtitle!,
                   ),
@@ -630,38 +771,49 @@ class JournalRow extends StatelessWidget {
 class Postcard extends StatelessWidget {
   const Postcard({super.key, this.height = 360});
   final double height;
+
   @override
-  Widget build(BuildContext context) => Container(
-    clipBehavior: Clip.antiAlias,
-    decoration: BoxDecoration(
-      color: sheet,
-      borderRadius: BorderRadius.circular(26),
-      border: Border.all(color: rule),
-    ),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Image.asset(
-          poster,
-          height: height,
-          width: double.infinity,
-          fit: BoxFit.cover,
-          alignment: const Alignment(-.2, .05),
-          semanticLabel:
-              'Ilustración de un tranvía amarillo sobre las colinas de Lisboa',
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-          child: Row(
-            children: [
-              const Icon(Icons.place_outlined, size: 19, color: ember),
-              const SizedBox(width: 8),
-              Expanded(child: Text('Lisboa', style: display(24))),
-              const Text('PORTUGAL', style: smallLabel),
-            ],
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(26),
+    child: SizedBox(
+      height: height,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          const LisboaIllustration(
+            semanticLabel: 'Ilustración de un tranvía amarillo en Lisboa',
           ),
-        ),
-      ],
+          const IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.transparent, Color(0xe5102733)],
+                  stops: [.48, 1],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 18,
+            right: 18,
+            bottom: 17,
+            child: Row(
+              children: [
+                const Icon(Icons.place_outlined, color: butter, size: 19),
+                const SizedBox(width: 7),
+                Flexible(
+                  child: Text(
+                    'Lisboa, Portugal',
+                    style: display(height < 170 ? 23 : 32, color: onDark),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }
@@ -685,10 +837,16 @@ class ChoiceTile extends StatelessWidget {
     child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Material(
-        color: value ? const Color(0xffe8ecdf) : sheet,
+        color: value
+            ? context.travelColors.primaryContainer
+            : context.travelColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
-          side: BorderSide(color: value ? pine : rule),
+          side: BorderSide(
+            color: value
+                ? context.travelColors.primary
+                : context.travelColors.outlineVariant,
+          ),
         ),
         clipBehavior: Clip.antiAlias,
         child: JournalRow(
@@ -702,11 +860,21 @@ class ChoiceTile extends StatelessWidget {
             height: 26,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(7),
-              color: value ? pine : sheet,
-              border: Border.all(color: value ? pine : muted),
+              color: value
+                  ? context.travelColors.primary
+                  : context.travelColors.surface,
+              border: Border.all(
+                color: value
+                    ? context.travelColors.primary
+                    : context.travelColors.outline,
+              ),
             ),
             child: value
-                ? const Icon(Icons.check, color: sheet, size: 19)
+                ? Icon(
+                    Icons.check,
+                    color: context.travelColors.onPrimary,
+                    size: 19,
+                  )
                 : null,
           ),
         ),

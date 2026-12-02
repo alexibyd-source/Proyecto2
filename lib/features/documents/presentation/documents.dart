@@ -114,6 +114,10 @@ class _DocumentsState extends State<Documents> {
 
   Future<void> cleanOrphans() async {
     final access = widget.access;
+    if (access.backend.preview) {
+      await access.refresh();
+      return;
+    }
     try {
       final paths = (await access.rpc('abandoned_documents', {})) as List;
       if (paths.isNotEmpty) {
@@ -129,9 +133,24 @@ class _DocumentsState extends State<Documents> {
 
   Future<void> open(RowData row, {bool download = false}) async {
     if (widget.access.backend.preview) {
-      showMessage(
-        context,
-        'Este documento forma parte de los datos de ejemplo.',
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(row['title']),
+          content: SizedBox(
+            width: 480,
+            child: Image.asset(
+              row['asset_path'] as String,
+              fit: BoxFit.contain,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cerrar'),
+            ),
+          ],
+        ),
       );
       return;
     }
@@ -243,10 +262,11 @@ class _DocumentsState extends State<Documents> {
                             value: 'open',
                             child: Text('Abrir'),
                           ),
-                          const PopupMenuItem(
-                            value: 'download',
-                            child: Text('Descargar'),
-                          ),
+                          if (!access.backend.preview)
+                            const PopupMenuItem(
+                              value: 'download',
+                              child: Text('Descargar'),
+                            ),
                           if (access.canEdit(row)) ...const [
                             PopupMenuItem(
                               value: 'rename',

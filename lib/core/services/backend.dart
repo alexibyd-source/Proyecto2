@@ -18,6 +18,16 @@ class Backend {
   SupabaseClient get client => Supabase.instance.client;
   bool get preview => false;
   String get user => client.auth.currentUser!.id;
+  String? get userEmail => client.auth.currentUser?.email;
+
+  Future<String> profileName() async {
+    final row = await client
+        .from('profiles')
+        .select('display_name')
+        .eq('id', user)
+        .single();
+    return row['display_name'] as String;
+  }
 
   Future<dynamic> rpc(String name, RowData parameters) =>
       client.rpc<dynamic>(name, params: parameters);

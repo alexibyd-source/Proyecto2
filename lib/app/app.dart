@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/constants/branding.dart';
 import '../core/services/backend.dart';
 import '../core/widgets/journal.dart';
+import '../core/widgets/travel_appearance.dart';
 import '../features/auth/presentation/auth_screen.dart';
 import '../features/trips/presentation/trips_screen.dart';
 
@@ -65,25 +66,29 @@ class _TravelAppState extends State<TravelApp> {
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    key: ValueKey((user, recovery)),
-    title: appName,
-    debugShowCheckedModeBanner: false,
-    locale: const Locale('es', 'ES'),
-    supportedLocales: const [Locale('es', 'ES')],
-    localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    scaffoldMessengerKey: messenger,
-    theme: travelTheme(),
-    home: user == null || recovery
-        ? AuthScreen(
-            backend: backend,
-            recovery: recovery,
-            notice: authNotice,
-            onRecovered: () => setState(() {
-              recovery = false;
-              authNotice = null;
-            }),
-          )
-        : TripsScreen(backend: backend),
+  Widget build(BuildContext context) => TravelAppearance(
+    builder: (mode) => MaterialApp(
+      key: ValueKey((user, recovery)),
+      title: appName,
+      debugShowCheckedModeBanner: false,
+      locale: const Locale('es', 'ES'),
+      supportedLocales: const [Locale('es', 'ES')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      scaffoldMessengerKey: messenger,
+      theme: travelTheme(),
+      darkTheme: travelTheme(Brightness.dark),
+      themeMode: mode,
+      home: user == null || recovery
+          ? AuthScreen(
+              backend: backend,
+              recovery: recovery,
+              notice: authNotice,
+              onRecovered: () => setState(() {
+                recovery = false;
+                authNotice = null;
+              }),
+            )
+          : TripsScreen(backend: backend),
+    ),
   );
 }

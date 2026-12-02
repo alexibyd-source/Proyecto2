@@ -73,15 +73,17 @@ class Members extends StatelessWidget {
                       vertical: 16,
                     ),
                     decoration: BoxDecoration(
-                      color: paper,
-                      border: Border.all(color: rule),
+                      color: Theme.of(context).scaffoldBackgroundColor,
+                      border: Border.all(
+                        color: context.travelColors.outlineVariant,
+                      ),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: SelectableText(
                       code,
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: ink,
+                        color: context.travelColors.onSurface,
                         fontSize: shortCode ? 34 : 16,
                         fontWeight: FontWeight.w700,
                         letterSpacing: shortCode ? 4 : 0,
