@@ -11,6 +11,7 @@ class Members extends StatelessWidget {
   const Members({super.key, required this.access, required this.invitations});
   final TripAccess access;
   final List<RowData> invitations;
+  bool get _canManage => access.owner && !access.backend.preview;
 
   String status(RowData invite) {
     if (invite['used_at'] != null) return 'Utilizada';
@@ -43,34 +44,92 @@ class Members extends StatelessWidget {
       },
     );
     if (saved && context.mounted) {
+      var copied = false;
+      var copyFailed = false;
+      final shortCode = code.length == 6;
       await showDialog<void>(
         context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('Código de invitación'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Compártelo con ${email.trim()}. Caduca en siete días.'),
-              const SizedBox(height: 12),
-              SelectableText(code),
+        builder: (_) => StatefulBuilder(
+          builder: (context, update) => AlertDialog(
+            scrollable: true,
+            title: const Text(
+              'Código de invitación',
+              textAlign: TextAlign.center,
+            ),
+            content: SizedBox(
+              width: 340,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Compártelo con ${email.trim()}. Caduca en siete días.',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 18),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 16,
+                    ),
+                    decoration: BoxDecoration(
+                      color: paper,
+                      border: Border.all(color: rule),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: SelectableText(
+                      code,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: ink,
+                        fontSize: shortCode ? 34 : 16,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: shortCode ? 4 : 0,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  JournalButton.icon(
+                    icon: Icon(copied ? Icons.check : Icons.copy_outlined),
+                    label: Text(copied ? 'Código copiado' : 'Copiar código'),
+                    onPressed: () async {
+                      var success = false;
+                      try {
+                        await Clipboard.setData(ClipboardData(text: code));
+                        success = true;
+                      } on PlatformException {
+                        // El código sigue disponible para seleccionarlo manualmente.
+                      }
+                      if (context.mounted) {
+                        update(() {
+                          copied = success;
+                          copyFailed = !success;
+                        });
+                      }
+                    },
+                  ),
+                  if (copied || copyFailed)
+                    Semantics(
+                      liveRegion: true,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          copied ? 'Guardado en el portapapeles.' : 'No se pudo copiar. Puedes seleccionar el código.',
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            actionsAlignment: MainAxisAlignment.center,
+            actions: [
+              JournalButton.link(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cerrar'),
+              ),
             ],
           ),
-          actions: [
-            JournalButton.link(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cerrar'),
-            ),
-            JournalButton(
-              onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: code));
-                if (context.mounted) {
-                  Navigator.pop(context);
-                }
-              },
-              child: const Text('Copiar código'),
-            ),
-          ],
         ),
       );
       await access.refresh();
@@ -107,60 +166,107 @@ class Members extends StatelessWidget {
     }
   }
 
-  @override
-  Widget build(BuildContext context) => RefreshIndicator(
-    onRefresh: access.refresh,
-    child: ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(12),
+  Widget invitationGroup(
+    BuildContext context, {
+    required String title,
+    required IconData icon,
+    required List<({RowData row, String status})> entries,
+    bool pending = false,
+  }) => Card(
+    clipBehavior: Clip.antiAlias,
+    child: ExpansionTile(
+      key: PageStorageKey((access.trip['id'], title)),
+      leading: Icon(icon),
+      title: Text(title),
+      subtitle: Text(
+        entries.length == 1 ? '1 invitación' : '${entries.length} invitaciones',
+      ),
       children: [
-        for (final member in access.members)
-          Card(
-            child: JournalRow(
-              leading: const Icon(Icons.person_outline),
-              title: Text(member['profiles']['display_name']),
-              subtitle: Text(roleLabel(member['role'])),
-              trailing:
-                  access.owner && !access.archived && member['role'] != 'owner'
-                  ? IconButton(
-                      onPressed: () => role(context, member),
-                      icon: const Icon(Icons.manage_accounts),
-                      tooltip: 'Cambiar rol',
-                    )
-                  : null,
-            ),
-          ),
-        if (access.owner) ...[
-          const Divider(height: 30),
+        for (final entry in entries) ...[
+          const Divider(height: 1),
           JournalRow(
-            title: const Text('Invitaciones'),
-            trailing: access.archived
-                ? null
-                : JournalButton(
-                    onPressed: () => invite(context),
-                    child: const Text('Invitar'),
-                  ),
+            title: Text(entry.row['email']),
+            subtitle: Text(
+              '${roleLabel(entry.row['role'])} · ${entry.status}'
+              '${pending ? '\nVence el ${dateLabel(entry.row['expires_at'])}' : ''}',
+            ),
+            trailing: pending && _canManage && !access.archived
+                ? IconButton(
+                    tooltip: 'Revocar',
+                    icon: const Icon(Icons.cancel_outlined),
+                    onPressed: () => revoke(context, entry.row),
+                  )
+                : null,
           ),
-          if (invitations.isEmpty)
-            const JournalRow(
-              title: Text('Todavía no has creado invitaciones.'),
-            ),
-          for (final invitation in invitations)
-            JournalRow(
-              title: Text(invitation['email']),
-              subtitle: Text(
-                '${roleLabel(invitation['role'])} · ${status(invitation)}\nVence el ${dateLabel(invitation['expires_at'])}',
-              ),
-              trailing: !access.archived && status(invitation) == 'Pendiente'
-                  ? IconButton(
-                      tooltip: 'Revocar',
-                      icon: const Icon(Icons.cancel_outlined),
-                      onPressed: () => revoke(context, invitation),
-                    )
-                  : null,
-            ),
         ],
       ],
     ),
   );
+
+  @override
+  Widget build(BuildContext context) {
+    final pending = <({RowData row, String status})>[];
+    final history = <({RowData row, String status})>[];
+    for (final row in invitations) {
+      final entry = (row: row, status: status(row));
+      (entry.status == 'Pendiente' ? pending : history).add(entry);
+    }
+
+    return RefreshIndicator(
+      onRefresh: access.refresh,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(12),
+        children: [
+          for (final member in access.members)
+            Card(
+              child: JournalRow(
+                leading: const Icon(Icons.person_outline),
+                title: Text(member['profiles']['display_name']),
+                subtitle: Text(roleLabel(member['role'])),
+                trailing:
+                    _canManage && !access.archived && member['role'] != 'owner'
+                    ? IconButton(
+                        onPressed: () => role(context, member),
+                        icon: const Icon(Icons.manage_accounts),
+                        tooltip: 'Cambiar rol',
+                      )
+                    : null,
+              ),
+            ),
+          if (access.owner) ...[
+            const Divider(height: 30),
+            JournalRow(
+              title: const Text('Invitaciones'),
+              trailing: access.archived || !_canManage
+                  ? null
+                  : JournalButton(
+                      onPressed: () => invite(context),
+                      child: const Text('Invitar'),
+                    ),
+            ),
+            if (invitations.isEmpty)
+              const JournalRow(
+                title: Text('Todavía no has creado invitaciones.'),
+              ),
+            if (pending.isNotEmpty)
+              invitationGroup(
+                context,
+                title: 'Pendientes',
+                icon: Icons.mail_outline,
+                entries: pending,
+                pending: true,
+              ),
+            if (history.isNotEmpty)
+              invitationGroup(
+                context,
+                title: 'Historial',
+                icon: Icons.history,
+                entries: history,
+              ),
+          ],
+        ],
+      ),
+    );
+  }
 }
