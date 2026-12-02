@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import '../../../core/services/backend.dart';
 import '../../../core/widgets/common.dart';
@@ -100,7 +101,13 @@ class _TripsScreenState extends State<TripsScreen> {
       () async {
         id = await widget.backend.rpc('accept_invitation', {
           'p_code': code.trim(),
-        }) as String;
+        }) as String?;
+        if (id == null) {
+          throw const PostgrestException(
+            message:
+                'Comprueba el código y el correo de tu cuenta. Si has hecho varios intentos, espera 15 minutos.',
+          );
+        }
       },
     );
     if (!mounted || !accepted) return;

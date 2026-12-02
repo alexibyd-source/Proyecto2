@@ -55,11 +55,11 @@ void main() {
           'p_email': '$name@example.com',
           'p_role': role,
         });
-    Future<String> accept(SupabaseClient client, String code) =>
-        client.rpc<String>('accept_invitation', params: {'p_code': code});
+    Future<String?> accept(SupabaseClient client, String code) =>
+        client.rpc<String?>('accept_invitation', params: {'p_code': code});
     final anaCode = await invite('ana', 'editor');
-    await expectLater(
-        accept(marcos, anaCode), throwsA(isA<PostgrestException>()));
+    expect(anaCode, matches(RegExp(r'^[0-9]{6}$')));
+    expect(await accept(marcos, anaCode), isNull);
     expect(
         await Future.wait(
             [accept(ana, anaCode), accept(anaOtherDevice, anaCode)]),
