@@ -8,6 +8,7 @@ import 'package:viaje_en_comun/core/services/backend.dart';
 import 'package:viaje_en_comun/core/widgets/common.dart'
     show LoadingPanel, panelTimeout;
 import 'package:viaje_en_comun/core/widgets/journal.dart';
+import 'package:viaje_en_comun/core/widgets/glass_surface.dart';
 import 'package:viaje_en_comun/features/trips/presentation/trip_glass.dart';
 import 'package:viaje_en_comun/features/trips/presentation/trip_navigation.dart';
 import 'package:viaje_en_comun/features/trips/presentation/trip_screen.dart';
@@ -121,6 +122,13 @@ void main() {
 
     await tester.tap(find.byTooltip('Tema de la aplicación'));
     await tester.pumpAndSettle();
+    expect(
+      find.ancestor(
+        of: find.text('Efecto cristal en el viaje'),
+        matching: find.byType(GlassSurface),
+      ),
+      findsOneWidget,
+    );
     await tester.tap(
       find.ancestor(
         of: find.text('Efecto cristal en el viaje'),

@@ -5,6 +5,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/services/backend.dart';
 import '../../../core/widgets/common.dart';
+import '../../../core/widgets/glass_surface.dart';
+import '../../../core/widgets/travel_appearance.dart' show useIOSGlass;
 import '../../activities/presentation/agenda.dart';
 import '../../documents/presentation/documents.dart';
 import '../../expenses/presentation/expenses.dart';
@@ -101,6 +103,35 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
   bool reconnecting = false;
   String? connectivity;
   bool managing = false;
+  final _glassSource = GlobalKey();
+  final _glassScene = ValueNotifier<GlassSample?>(null);
+  Timer? _glassTimer;
+  bool _capturingGlass = false;
+
+  void _scheduleGlassCapture() {
+    if (_glassTimer?.isActive ?? false) return;
+    _glassTimer = Timer(const Duration(milliseconds: 110), () {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted || _glassSource.currentContext == null) return;
+        if (_capturingGlass) {
+          _scheduleGlassCapture();
+          return;
+        }
+        _capturingGlass = true;
+        final next = await captureGlass(_glassSource);
+        _capturingGlass = false;
+        if (next == null) return;
+        if (!mounted || _glassSource.currentContext == null) {
+          next.image.dispose();
+          return;
+        }
+        final previous = _glassScene.value;
+        _glassScene.value = next;
+        previous?.image.dispose();
+      });
+      WidgetsBinding.instance.ensureVisualUpdate();
+    });
+  }
 
   @override
   void initState() {
@@ -153,6 +184,9 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _glassTimer?.cancel();
+    _glassScene.value?.image.dispose();
+    _glassScene.dispose();
     debounce?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     final activeChannel = channel;
@@ -317,7 +351,7 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
               child: Material(
                 color: const Color(0xf022484b),
                 shape: const CircleBorder(),
-                child: PopupMenuButton<String>(
+                child: GlassMenuButton<String>(
                   tooltip: 'Gestionar viaje',
                   icon: const Icon(Icons.tune_rounded, color: butter),
                   enabled: !managing,
@@ -432,21 +466,27 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
               loadingLabel: 'Cargando ${section.label.toLowerCase()}…',
               errorLabel: 'No se pudo cargar esta sección',
               retry: () => unawaited(refresh(section: section)),
-              content: (rows) => TravelReveal(
-                milliseconds: 240,
-                child: switch (section) {
-                  TripSection.agenda => Agenda(access: access, rows: rows),
-                  TripSection.expenses => Expenses(access: access, rows: rows),
-                  TripSection.documents => Documents(
-                    access: access,
-                    rows: rows,
-                  ),
-                  TripSection.members => Members(
-                    access: access,
-                    invitations: rows,
-                  ),
-                },
-              ),
+              content: (rows) {
+                if (useIOSGlass(context)) _scheduleGlassCapture();
+                return TravelReveal(
+                  milliseconds: 240,
+                  child: switch (section) {
+                    TripSection.agenda => Agenda(access: access, rows: rows),
+                    TripSection.expenses => Expenses(
+                      access: access,
+                      rows: rows,
+                    ),
+                    TripSection.documents => Documents(
+                      access: access,
+                      rows: rows,
+                    ),
+                    TripSection.members => Members(
+                      access: access,
+                      invitations: rows,
+                    ),
+                  },
+                );
+              },
             ),
           ),
         ],
@@ -486,14 +526,29 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
               return LayoutBuilder(
                 builder: (context, bounds) {
                   final wide = bounds.maxWidth >= 820;
+                  final glass = useIOSGlass(context);
                   final menu = TripNavigation(
                     side: wide,
+                    glassScene: glass ? _glassScene : null,
                     selected: tab,
                     onSelect: (next) {
                       if (next != tab) unawaited(refresh(section: next));
                     },
                   );
-                  final section = _buildSection(access, wide: wide);
+                  final body = _buildSection(access, wide: wide);
+                  if (glass) _scheduleGlassCapture();
+                  final section = glass
+                      ? NotificationListener<ScrollNotification>(
+                          onNotification: (_) {
+                            _scheduleGlassCapture();
+                            return false;
+                          },
+                          child: RepaintBoundary(
+                            key: _glassSource,
+                            child: body,
+                          ),
+                        )
+                      : body;
                   return Padding(
                     padding: EdgeInsets.fromLTRB(
                       wide ? 18 : 10,

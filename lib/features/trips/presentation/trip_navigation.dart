@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/glass_surface.dart';
 import '../../../core/widgets/journal.dart';
 import '../../../core/widgets/travel_appearance.dart';
 import 'trip_glass.dart';
@@ -26,11 +28,13 @@ class TripNavigation extends StatelessWidget {
     required this.selected,
     required this.onSelect,
     required this.side,
+    this.glassScene,
   });
 
   final TripSection selected;
   final ValueChanged<TripSection> onSelect;
   final bool side;
+  final ValueListenable<GlassSample?>? glassScene;
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +53,7 @@ class TripNavigation extends StatelessWidget {
           shadowColor: const Color(0x38142e37),
           clipBehavior: Clip.antiAlias,
           child: glass
-              ? TripGlass(radius: radius, child: menu)
+              ? TripGlass(side: side, scene: glassScene, child: menu)
               : TravelBackdrop(child: menu),
         ),
       ),
@@ -161,9 +165,19 @@ class TripNavigation extends StatelessWidget {
               heightFactor: 1,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: glass
-                      ? const Color(0x32ffffff)
-                      : const Color(0xff28564f),
+                  color: glass ? null : const Color(0xff28564f),
+                  gradient: glass
+                      ? const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: [
+                            Color(0x64ffffff),
+                            Color(0x12ffffff),
+                            Color(0x36ffffff),
+                          ],
+                          stops: [0, .54, 1],
+                        )
+                      : null,
                   border: Border.all(
                     color: glass
                         ? const Color(0x75ffffff)

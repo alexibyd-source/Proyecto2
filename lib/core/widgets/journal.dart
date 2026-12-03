@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../constants/branding.dart';
+import 'glass_surface.dart';
 import 'travel_appearance.dart';
+
+export 'travel_appearance.dart' show GlassMenuButton;
 
 const navy = Color(0xff142e37);
 const onDark = Color(0xfffcfdfa);
@@ -223,72 +226,79 @@ class JournalButton extends StatelessWidget {
     final primary = _look == _ButtonLook.primary;
     final link = _look == _ButtonLook.link;
     final colors = context.travelColors;
+    final glass = !link && useIOSGlass(context);
+    final fill = primary
+        ? (highlighted ? butter : colors.primary)
+        : (link ? Colors.transparent : colors.surface);
     final fg = highlighted
         ? navy
         : (primary ? colors.onPrimary : colors.onSurface);
     final border = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(13),
-      side: _look == _ButtonLook.outline
+      borderRadius: BorderRadius.circular(glass ? 23 : 13),
+      side: !glass && _look == _ButtonLook.outline
           ? BorderSide(color: colors.outlineVariant)
           : BorderSide.none,
+    );
+    final button = Material(
+      color: glass ? Colors.transparent : fill,
+      shape: border,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onPressed,
+        customBorder: border,
+        hoverColor: highlighted
+            ? const Color(0x15142e37)
+            : (primary
+                  ? colors.onPrimary.withValues(alpha: .12)
+                  : colors.primaryContainer),
+        focusColor: highlighted
+            ? const Color(0x24142e37)
+            : (primary
+                  ? colors.onPrimary.withValues(alpha: .24)
+                  : colors.primaryContainer),
+        mouseCursor: onPressed == null
+            ? SystemMouseCursors.basic
+            : SystemMouseCursors.click,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 46),
+          padding: EdgeInsets.symmetric(
+            horizontal: link ? 8 : 18,
+            vertical: 10,
+          ),
+          child: IconTheme.merge(
+            data: IconThemeData(size: 18, color: fg),
+            child: DefaultTextStyle(
+              style: TextStyle(
+                color: fg,
+                fontSize: 14,
+                fontFamily: 'DMSans',
+                fontWeight: FontWeight.w700,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (icon != null) ...[icon!, const SizedBox(width: 9)],
+                  Flexible(child: child),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
     return Semantics(
       button: true,
       enabled: onPressed != null,
       child: Opacity(
         opacity: onPressed == null ? .5 : 1,
-        child: Material(
-          color: primary
-              ? (highlighted ? butter : colors.primary)
-              : link
-              ? Colors.transparent
-              : colors.surface,
-          shape: border,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onPressed,
-            customBorder: border,
-            hoverColor: highlighted
-                ? const Color(0x15142e37)
-                : (primary
-                      ? colors.onPrimary.withValues(alpha: .12)
-                      : colors.primaryContainer),
-            focusColor: highlighted
-                ? const Color(0x24142e37)
-                : (primary
-                      ? colors.onPrimary.withValues(alpha: .24)
-                      : colors.primaryContainer),
-            mouseCursor: onPressed == null
-                ? SystemMouseCursors.basic
-                : SystemMouseCursors.click,
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 46),
-              padding: EdgeInsets.symmetric(
-                horizontal: link ? 8 : 18,
-                vertical: 10,
-              ),
-              child: IconTheme.merge(
-                data: IconThemeData(size: 18, color: fg),
-                child: DefaultTextStyle(
-                  style: TextStyle(
-                    color: fg,
-                    fontSize: 14,
-                    fontFamily: 'DMSans',
-                    fontWeight: FontWeight.w700,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      if (icon != null) ...[icon!, const SizedBox(width: 9)],
-                      Flexible(child: child),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+        child: glass
+            ? GlassSurface(
+                tint: fill.withValues(alpha: primary ? .89 : .64),
+                radius: 23,
+                child: button,
+              )
+            : button,
       ),
     );
   }
@@ -554,32 +564,42 @@ class JournalIcon extends StatelessWidget {
   final VoidCallback? onPressed;
   final String tooltip;
   @override
-  Widget build(BuildContext context) => Tooltip(
-    message: tooltip,
-    child: Semantics(
-      button: true,
-      label: tooltip,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: BorderRadius.circular(10),
-          child: SizedBox.square(
-            dimension: 44,
-            child: Center(
-              child: IconTheme.merge(
-                data: IconThemeData(
-                  size: 20,
-                  color: context.travelColors.onSurface,
-                ),
-                child: icon,
+  Widget build(BuildContext context) {
+    final glass = useIOSGlass(context);
+    final button = Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(glass ? 22 : 10),
+        child: SizedBox.square(
+          dimension: 44,
+          child: Center(
+            child: IconTheme.merge(
+              data: IconThemeData(
+                size: 20,
+                color: context.travelColors.onSurface,
               ),
+              child: icon,
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        child: glass
+            ? GlassSurface(
+                tint: context.travelColors.surface.withValues(alpha: .58),
+                radius: 22,
+                child: button,
+              )
+            : button,
+      ),
+    );
+  }
 }
 
 class SignatureTabs extends StatelessWidget {
