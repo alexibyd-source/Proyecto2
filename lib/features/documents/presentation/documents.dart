@@ -245,7 +245,7 @@ class _DocumentsState extends State<Documents> {
                         dimension: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : GlassMenuButton<String>(
+                    : PopupMenuButton<String>(
                         onSelected: (value) => switch (value) {
                           'open' => open(row),
                           'download' => open(row, download: true),

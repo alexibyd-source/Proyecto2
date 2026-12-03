@@ -249,7 +249,7 @@ class _ExpensesState extends State<Expenses> {
                 ),
                 onTap: () => detail(row),
                 trailing: access.canEdit(row)
-                    ? GlassMenuButton<String>(
+                    ? PopupMenuButton<String>(
                         onSelected: (value) => value == 'edit'
                             ? edit(row)
                             : access.remove(
