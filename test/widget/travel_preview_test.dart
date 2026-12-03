@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -34,7 +35,7 @@ void main() {
         find.ancestor(
           of: find.text(label),
           matching: find.byWidgetPredicate(
-            (widget) => widget is CheckedPopupMenuItem<ThemeMode>,
+            (widget) => widget is CheckedPopupMenuItem,
           ),
         ),
       );
@@ -71,6 +72,71 @@ void main() {
       Theme.of(tester.element(find.text('Mis viajes'))).brightness,
       Brightness.dark,
     );
+  });
+
+  testWidgets('El cristal en iOS se puede desactivar y conserva el ajuste', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    addTearDown(() => SharedPreferences.setMockInitialValues({}));
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+    Future<void> openTrip() async {
+      await tester.pumpWidget(preview.previewApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Explorar viaje'));
+      await tester.pumpAndSettle();
+    }
+
+    final glass = find.descendant(
+      of: find.byType(TripNavigation),
+      matching: find.byType(BackdropFilter),
+    );
+    await openTrip();
+    expect(glass, findsOneWidget);
+    expect(
+      tester.widget<TripNavigation>(find.byType(TripNavigation)).side,
+      isFalse,
+    );
+
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1180, 820);
+    addTearDown(tester.view.reset);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TripNavigation>(find.byType(TripNavigation)).side,
+      isTrue,
+    );
+    expect(glass, findsOneWidget);
+
+    final dispatcher = tester.binding.platformDispatcher;
+    dispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+      highContrast: true,
+    );
+    addTearDown(dispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pumpAndSettle();
+    expect(glass, findsNothing);
+    dispatcher.clearAccessibilityFeaturesTestValue();
+    await tester.pumpAndSettle();
+    expect(glass, findsOneWidget);
+
+    await tester.tap(find.byTooltip('Tema de la aplicación'));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.ancestor(
+        of: find.text('Efecto cristal en el viaje'),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is CheckedPopupMenuItem,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(glass, findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await openTrip();
+    expect(glass, findsNothing);
   });
 
   testWidgets('Busca viajes por destino y permite limpiar el filtro', (

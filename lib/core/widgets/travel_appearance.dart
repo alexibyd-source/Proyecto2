@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -14,11 +15,14 @@ class TravelAppearance extends StatefulWidget {
 
 class _TravelAppearanceState extends State<TravelAppearance> {
   static const _preferenceKey = 'viajetogether.theme';
+  static const _glassPreferenceKey = 'viajetogether.iosGlass';
 
   late final Future<SharedPreferences?> _preferences;
   Future<void> _pendingWrite = Future<void>.value();
   ThemeMode _mode = ThemeMode.system;
   bool _selected = false;
+  bool _iosGlass = true;
+  bool _glassSelected = false;
 
   @override
   void initState() {
@@ -37,14 +41,18 @@ class _TravelAppearanceState extends State<TravelAppearance> {
 
   Future<void> _restore() async {
     final preferences = await _preferences;
-    if (!mounted || _selected) return;
+    if (!mounted) return;
     final stored = preferences?.get(_preferenceKey);
     final mode = switch (stored) {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
       _ => ThemeMode.system,
     };
-    if (mode != _mode) setState(() => _mode = mode);
+    final glass = preferences?.get(_glassPreferenceKey) != false;
+    setState(() {
+      if (!_selected) _mode = mode;
+      if (!_glassSelected) _iosGlass = glass;
+    });
   }
 
   void _select(ThemeMode mode) {
@@ -59,10 +67,25 @@ class _TravelAppearanceState extends State<TravelAppearance> {
     });
   }
 
+  void _toggleGlass() {
+    _glassSelected = true;
+    setState(() => _iosGlass = !_iosGlass);
+    final enabled = _iosGlass;
+    _pendingWrite = _pendingWrite.then((_) async {
+      try {
+        await (await _preferences)?.setBool(_glassPreferenceKey, enabled);
+      } catch (_) {
+        // The selected appearance still applies for this session.
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) => _AppearanceScope(
     mode: _mode,
     onSelect: _select,
+    iosGlass: _iosGlass,
+    onToggleGlass: _toggleGlass,
     child: widget.builder(_mode),
   );
 }
@@ -71,15 +94,28 @@ class _AppearanceScope extends InheritedWidget {
   const _AppearanceScope({
     required this.mode,
     required this.onSelect,
+    required this.iosGlass,
+    required this.onToggleGlass,
     required super.child,
   });
 
   final ThemeMode mode;
   final ValueChanged<ThemeMode> onSelect;
+  final bool iosGlass;
+  final VoidCallback onToggleGlass;
 
   @override
-  bool updateShouldNotify(_AppearanceScope oldWidget) => mode != oldWidget.mode;
+  bool updateShouldNotify(_AppearanceScope oldWidget) =>
+      mode != oldWidget.mode || iosGlass != oldWidget.iosGlass;
 }
+
+bool get _isIOS => defaultTargetPlatform == TargetPlatform.iOS;
+
+bool useIOSGlass(BuildContext context) =>
+    _isIOS &&
+    !MediaQuery.highContrastOf(context) &&
+    (context.dependOnInheritedWidgetOfExactType<_AppearanceScope>()?.iosGlass ??
+        false);
 
 class TravelThemeMenu extends StatelessWidget {
   const TravelThemeMenu({super.key});
@@ -98,11 +134,17 @@ class TravelThemeMenu extends StatelessWidget {
     final appearance = context
         .dependOnInheritedWidgetOfExactType<_AppearanceScope>();
     if (appearance == null) return const SizedBox.shrink();
-    return PopupMenuButton<ThemeMode>(
+    return PopupMenuButton<Object>(
       tooltip: 'Tema de la aplicación',
       initialValue: appearance.mode,
       icon: Icon(_options[appearance.mode]!.icon),
-      onSelected: appearance.onSelect,
+      onSelected: (option) {
+        if (option is ThemeMode) {
+          appearance.onSelect(option);
+        } else {
+          appearance.onToggleGlass();
+        }
+      },
       itemBuilder: (_) => [
         for (final option in _options.entries)
           CheckedPopupMenuItem(
@@ -110,7 +152,17 @@ class TravelThemeMenu extends StatelessWidget {
             checked: option.key == appearance.mode,
             child: Text(option.value.label),
           ),
+        if (_isIOS) ...[
+          const PopupMenuDivider(),
+          CheckedPopupMenuItem(
+            value: _glassOption,
+            checked: appearance.iosGlass,
+            child: const Text('Efecto cristal en el viaje'),
+          ),
+        ],
       ],
     );
   }
+
+  static const _glassOption = 'iosGlass';
 }

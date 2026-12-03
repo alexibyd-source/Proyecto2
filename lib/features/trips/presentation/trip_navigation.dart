@@ -1,6 +1,9 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/journal.dart';
+import '../../../core/widgets/travel_appearance.dart';
 
 enum TripSection {
   agenda('Agenda', 'Plan del viaje', Icons.calendar_month_rounded),
@@ -31,25 +34,48 @@ class TripNavigation extends StatelessWidget {
   final bool side;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    container: true,
-    explicitChildNodes: true,
-    label: 'Secciones del viaje',
-    child: FocusTraversalGroup(
-      child: Material(
-        borderRadius: BorderRadius.circular(22),
-        color: navy,
-        elevation: 3,
-        shadowColor: const Color(0x38142e37),
-        clipBehavior: Clip.antiAlias,
-        child: TravelBackdrop(
-          child: side ? _sideMenu(context) : _bottomMenu(context),
+  Widget build(BuildContext context) {
+    final glass = useIOSGlass(context);
+    final menu = side ? _sideMenu(context, glass) : _bottomMenu(context, glass);
+    final radius = BorderRadius.circular(glass ? 27 : 22);
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: 'Secciones del viaje',
+      child: FocusTraversalGroup(
+        child: Material(
+          borderRadius: radius,
+          color: glass ? Colors.transparent : navy,
+          elevation: 3,
+          shadowColor: const Color(0x38142e37),
+          clipBehavior: Clip.antiAlias,
+          child: glass
+              ? BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: radius,
+                      border: Border.all(color: const Color(0x66ffffff)),
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color(0xd82a5257),
+                          Color(0xec122f38),
+                          Color(0xe01c4344),
+                        ],
+                      ),
+                    ),
+                    child: menu,
+                  ),
+                )
+              : TravelBackdrop(child: menu),
         ),
       ),
-    ),
-  );
+    );
+  }
 
-  Widget _sideMenu(BuildContext context) => Padding(
+  Widget _sideMenu(BuildContext context, bool glass) => Padding(
     padding: const EdgeInsets.all(9),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -70,11 +96,15 @@ class TripNavigation extends StatelessWidget {
               curve: Curves.easeOutCubic,
               decoration: BoxDecoration(
                 color: selected == section
-                    ? const Color(0xb92f6a60)
+                    ? (glass
+                          ? const Color(0x32ffffff)
+                          : const Color(0xb92f6a60))
                     : Colors.transparent,
                 border: Border.all(
                   color: selected == section
-                      ? const Color(0x70ffd77b)
+                      ? (glass
+                            ? const Color(0x75ffffff)
+                            : const Color(0x70ffd77b))
                       : Colors.transparent,
                 ),
                 borderRadius: BorderRadius.circular(15),
@@ -133,7 +163,7 @@ class TripNavigation extends StatelessWidget {
     ),
   );
 
-  Widget _bottomMenu(BuildContext context) => Padding(
+  Widget _bottomMenu(BuildContext context, bool glass) => Padding(
     padding: const EdgeInsets.all(5),
     child: Stack(
       children: [
@@ -150,9 +180,15 @@ class TripNavigation extends StatelessWidget {
               heightFactor: 1,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: const Color(0xff28564f),
-                  border: Border.all(color: const Color(0x70ffd77b)),
-                  borderRadius: BorderRadius.circular(15),
+                  color: glass
+                      ? const Color(0x32ffffff)
+                      : const Color(0xff28564f),
+                  border: Border.all(
+                    color: glass
+                        ? const Color(0x75ffffff)
+                        : const Color(0x70ffd77b),
+                  ),
+                  borderRadius: BorderRadius.circular(glass ? 22 : 15),
                 ),
               ),
             ),
