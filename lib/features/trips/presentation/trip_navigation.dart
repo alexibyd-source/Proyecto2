@@ -1,9 +1,8 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/journal.dart';
 import '../../../core/widgets/travel_appearance.dart';
+import 'trip_glass.dart';
 
 enum TripSection {
   agenda('Agenda', 'Plan del viaje', Icons.calendar_month_rounded),
@@ -50,25 +49,7 @@ class TripNavigation extends StatelessWidget {
           shadowColor: const Color(0x38142e37),
           clipBehavior: Clip.antiAlias,
           child: glass
-              ? BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: radius,
-                      border: Border.all(color: const Color(0x66ffffff)),
-                      gradient: const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Color(0xd82a5257),
-                          Color(0xec122f38),
-                          Color(0xe01c4344),
-                        ],
-                      ),
-                    ),
-                    child: menu,
-                  ),
-                )
+              ? TripGlass(radius: radius, child: menu)
               : TravelBackdrop(child: menu),
         ),
       ),

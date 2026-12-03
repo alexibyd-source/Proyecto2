@@ -8,6 +8,7 @@ import 'package:viaje_en_comun/core/services/backend.dart';
 import 'package:viaje_en_comun/core/widgets/common.dart'
     show LoadingPanel, panelTimeout;
 import 'package:viaje_en_comun/core/widgets/journal.dart';
+import 'package:viaje_en_comun/features/trips/presentation/trip_glass.dart';
 import 'package:viaje_en_comun/features/trips/presentation/trip_navigation.dart';
 import 'package:viaje_en_comun/features/trips/presentation/trip_screen.dart';
 
@@ -89,10 +90,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    final glass = find.descendant(
-      of: find.byType(TripNavigation),
-      matching: find.byType(BackdropFilter),
-    );
+    final glass = find.byType(TripGlass);
     await openTrip();
     expect(glass, findsOneWidget);
     expect(
