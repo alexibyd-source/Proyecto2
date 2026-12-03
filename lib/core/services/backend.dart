@@ -14,6 +14,14 @@ String get authRedirect =>
     kIsWeb ? Uri.base.resolve('./').toString() : 'viajeencomun://auth/callback';
 const documentBucket = 'trip-documents';
 
+String newOperationId() {
+  final random = Random.secure();
+  return List.generate(
+    16,
+    (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+  ).join();
+}
+
 class Backend {
   SupabaseClient get client => Supabase.instance.client;
   bool get preview => false;
@@ -94,14 +102,8 @@ class Backend {
       .eq('trip_id', id)
       .order('created_at', ascending: false);
 
-  String documentPath(String trip, String extension) {
-    final random = Random.secure();
-    final id = List.generate(
-      16,
-      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
-    ).join();
-    return '$trip/$user/$id.$extension';
-  }
+  String documentPath(String trip, String extension) =>
+      '$trip/$user/${newOperationId()}.$extension';
 
   Future<void> upload(
     String path,

@@ -6,7 +6,7 @@ Aplicación Flutter para organizar viajes en grupo, compartir la agenda en direc
 
 1. Instala Flutter **3.50.1** con Dart **3.14.0**, versiones usadas en el desarrollo. Para Android utiliza un SDK y un emulador o teléfono. Para iOS necesitas macOS, Xcode y un simulador o teléfono.
 2. Crea un proyecto de Supabase para la demo. En **Authentication → URL Configuration**, añade `viajeencomun://auth/callback` a las URL de redirección. Mantén habilitado el proveedor de correo y sigue los pasos de [Resend para los correos de autenticación](#resend-para-los-correos-de-autenticación).
-3. Ejecuta [la migración](supabase/migrations/202611260001_viaje.sql) en el SQL Editor de un proyecto nuevo. Si ya usas Supabase CLI vinculada a tu proyecto, también puedes aplicar la migración con `supabase db push`. Comprueba que Realtime está habilitado.
+3. Ejecuta las [migraciones de Supabase](supabase/migrations) en orden de fecha en el SQL Editor de un proyecto nuevo. Si ya usas Supabase CLI vinculada a tu proyecto, también puedes aplicarlas con `supabase db push`. Comprueba que Realtime está habilitado.
 4. Copia la URL del proyecto y la clave **publicable** del diálogo Connect. En la raíz, ejecuta estos comandos sustituyendo los valores de ejemplo.
 
 ```powershell
@@ -68,6 +68,12 @@ Ejecuta [el seed](supabase/seed/lisboa.sql) en el SQL Editor. El ejemplo precarg
 - El bucket privado comprueba pertenencia al viaje. El documento se registra después de confirmar que existe el objeto en Storage. La app reintenta con la misma ruta, intenta limpiar al cancelar y, al deslizar hacia abajo en Documentos, busca archivos abandonados con más de una hora. Para abrir un documento se genera una URL firmada válida durante 60 segundos.
 - La agenda usa un canal privado por viaje. Los cambios emiten un aviso sin contenido y los clientes vuelven a consultar bajo RLS. La app también recarga al recuperar la suscripción, al regresar del segundo plano y al volver a la pestaña. [Supabase Realtime Broadcast](https://supabase.com/docs/guides/realtime/broadcast)
 
+## Liquidación de deudas
+
+En **Gastos → Ver balance → Quién paga a quién**, cada persona puede registrar un pago total o parcial de su deuda. El destinatario confirma que ha recibido el dinero. El saldo pendiente baja solo tras la confirmación. El historial conserva los pagos confirmados, rechazados y cancelados. Cualquier miembro, incluido un lector, puede intervenir como pagador o destinatario de sus propios pagos.
+
+En un proyecto que ya estaba en uso, aplica [la migración de liquidación](supabase/migrations/202612030001_trip_settlements.sql) antes de publicar la nueva versión de la web. Supabase serializa las confirmaciones con el mismo bloqueo del viaje que usan las escrituras de gastos y vuelve a calcular cuánto se debe en el momento de confirmar. Si el primer pago deja un saldo insuficiente, el segundo sigue pendiente y el destinatario puede rechazarlo.
+
 ## Pruebas
 
 ```powershell
@@ -86,7 +92,7 @@ $env:DEMO_PASSWORD = 'CONTRASEÑA_DE_LAS_CUATRO_CUENTAS'
 flutter test test/integration/supabase_test.dart
 ```
 
-Cada ejecución crea un viaje de prueba archivado al finalizar. La prueba sin variables se omite. Comprueba aceptación doble, correo equivocado, aviso de agenda, permisos directos, persistencia de gastos y saldos, rechazo de importes inválidos, privacidad de archivos y bloqueo por cambio de rol o archivado.
+Cada ejecución crea un viaje de prueba archivado al finalizar. La prueba sin variables se omite. Comprueba aceptación doble, correo equivocado, aviso de agenda, permisos directos, persistencia de gastos y saldos, rechazo de importes inválidos, privacidad de archivos y bloqueo por cambio de rol o archivado. También comprueba la confirmación de pagos parciales, los reintentos y dos confirmaciones simultáneas que excederían la deuda.
 
 ## Demostración con dos sesiones
 
@@ -96,7 +102,7 @@ Cada ejecución crea un viaje de prueba archivado al finalizar. La prueba sin va
 4. Abre el billete desde una sesión del viaje. La prueba de integración usa la misma ruta con la cuenta ajena y espera que Storage rechace la descarga.
 5. Deja abierto el formulario de una actividad en Ana y archiva el viaje desde Lucía. El intento de guardar debe fallar. Comprueba que todavía se puede leer la agenda y que Lucía puede reactivar el viaje.
 
-Las ampliaciones opcionales quedan fuera de esta versión.
+Para demostrar la liquidación, registra un pago de 10 € de Marcos a Ana en el viaje precargado. Antes de confirmarlo, Marcos sigue debiendo 25 €. Cuando Ana confirma, quedan 15 € pendientes y el pago aparece como confirmado en el historial.
 
 ## Vista previa en Chrome
 

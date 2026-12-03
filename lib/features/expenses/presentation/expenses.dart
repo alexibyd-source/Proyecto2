@@ -4,6 +4,7 @@ import '../../../core/services/backend.dart';
 import '../../../core/widgets/common.dart';
 import '../../trips/presentation/trip_screen.dart';
 import '../domain/money.dart';
+import 'balance_screen.dart';
 
 const expenseCategories = [
   'transporte',
@@ -74,119 +75,13 @@ class _ExpensesState extends State<Expenses> {
     );
   }
 
-  void summary() {
-    final names = widget.access.names;
-    final items = widget.rows.map<ExpenseAmount>(
-      (row) => (
-        payer: row['paid_by'] as String,
-        cents: row['amount_cents'] as int,
-        shares: splitsOf(row)
-            .map<Share>(
-              (part) => (
-                user: part['user_id'] as String,
-                cents: part['amount_cents'] as int,
-              ),
-            )
-            .toList(),
-      ),
-    );
-    final result = balances(names.keys, items);
-    final total = result.values.fold(0, (sum, value) => sum + value.paid);
-    Navigator.push<void>(
-      context,
-      MaterialPageRoute(
-        builder: (context) => _ExpensePage(
-          title: 'Balance del viaje',
-          children: [
-            Container(
-              decoration: BoxDecoration(
-                color: navy,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              padding: const EdgeInsets.all(24),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Gasto total',
-                          style: smallLabel.copyWith(color: butter),
-                        ),
-                        const SizedBox(height: 7),
-                        Text(money(total), style: display(42, color: onDark)),
-                      ],
-                    ),
-                  ),
-                  const BrandMark(size: 40),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            for (final entry in result.entries)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(names[entry.key]!, style: display(23)),
-                      const SizedBox(height: 6),
-                      Text(
-                        'Ha pagado ${money(entry.value.paid)} · Le corresponde ${money(entry.value.assigned)}',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: context.travelColors.onSurfaceVariant,
-                        ),
-                      ),
-                      const Divider(height: 20),
-                      Row(
-                        children: [
-                          Icon(
-                            entry.value.net > 0
-                                ? Icons.south_west
-                                : entry.value.net < 0
-                                ? Icons.north_east
-                                : Icons.check,
-                            size: 19,
-                            color: entry.value.net < 0
-                                ? context.travelColors.error
-                                : context.travelColors.primary,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              entry.value.net == 0
-                                  ? 'Al día'
-                                  : entry.value.net > 0
-                                  ? 'Debe recibir'
-                                  : 'Debe aportar',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          Text(
-                            money(entry.value.net.abs()),
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              color: entry.value.net < 0
-                                  ? context.travelColors.error
-                                  : context.travelColors.primary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
+  void summary() => Navigator.push<void>(
+    context,
+    MaterialPageRoute(
+      builder: (_) =>
+          BalanceScreen(access: widget.access, previewExpenses: widget.rows),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {

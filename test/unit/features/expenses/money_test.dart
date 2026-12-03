@@ -15,6 +15,8 @@ void main() {
     expect(parseCents('21474836,47'), 2147483647);
     expect(parseCents('21474836,48'), isNull);
     expect(parseCents('1,999'), isNull);
+    expect(parseCents('15,00', maxCents: 1500), 1500);
+    expect(parseCents('15,01', maxCents: 1500), isNull);
   });
 
   test('el ejemplo de Lisboa suma 150 euros y saldo cero', () {

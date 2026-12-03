@@ -1,10 +1,10 @@
-int? parseCents(String input) {
+int? parseCents(String input, {int maxCents = 2147483647}) {
   final match = RegExp(r'^(\d+)(?:[,.](\d{1,2}))?$').firstMatch(input.trim());
   if (match == null) return null;
   final euros = int.tryParse(match[1]!);
-  if (euros == null || euros > 21474836) return null;
+  if (euros == null || euros > maxCents ~/ 100) return null;
   final cents = euros * 100 + int.parse((match[2] ?? '').padRight(2, '0'));
-  return cents <= 2147483647 ? cents : null;
+  return cents <= maxCents ? cents : null;
 }
 
 List<int> equalShares(int total, int count) {

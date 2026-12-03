@@ -264,6 +264,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('150,00 €'), findsOneWidget);
       expect(find.text('Debe recibir'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Marcos → Ana'), 180);
+      expect(find.text('Quién paga a quién'), findsOneWidget);
+      expect(find.text('Marcos → Ana'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

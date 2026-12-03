@@ -183,6 +183,72 @@ void main() {
       expect(net, expected.value);
     }
 
+    Future<Map<String, dynamic>> settlement(SupabaseClient client) =>
+        client.rpc<Map<String, dynamic>>('trip_settlement',
+            params: {'p_trip': trip});
+    int marcosPending(Map<String, dynamic> data) =>
+        (data['balances'] as List)
+            .singleWhere((row) => row['member_id'] == marcosId)['pending_cents']
+            as int;
+    Future<String> register(int cents, String key) =>
+        marcos.rpc<String>('register_trip_payment', params: {
+          'p_trip': trip,
+          'p_recipient': anaId,
+          'p_amount': cents,
+          'p_request_id': key.padLeft(32, '0'),
+        });
+    Future<void> resolve(SupabaseClient client, String id, String action) =>
+        client.rpc<void>('resolve_trip_payment', params: {
+          'p_trip': trip,
+          'p_payment': id,
+          'p_action': action,
+        });
+
+    expect(await settlement(lucia), isA<Map<String, dynamic>>());
+    await expectLater(settlement(outsider), throwsA(isA<PostgrestException>()));
+    final initial = await settlement(marcos);
+    expect(marcosPending(initial), -2500);
+    expect(initial['proposals'], contains({
+      'payer_id': marcosId,
+      'recipient_id': anaId,
+      'amount_cents': 2500,
+    }));
+    final partial = await register(1000, 'a');
+    expect(await register(1000, 'a'), partial);
+    expect(marcosPending(await settlement(marcos)), -2500);
+    await expectLater(resolve(marcos, partial, 'confirm'),
+        throwsA(isA<PostgrestException>()));
+    await resolve(ana, partial, 'confirm');
+    await resolve(anaOtherDevice, partial, 'confirm');
+    expect(marcosPending(await settlement(marcos)), -1500);
+    await expectLater(register(1501, 'd'), throwsA(isA<PostgrestException>()));
+
+    final competing = [await register(1000, 'b'), await register(1000, 'c')];
+    final outcomes = await Future.wait([
+      for (final (index, id) in competing.indexed)
+        () async {
+          try {
+            await resolve(index == 0 ? ana : anaOtherDevice, id, 'confirm');
+            return true;
+          } on PostgrestException catch (error) {
+            expect(error.message, contains('supera la deuda pendiente'));
+            return false;
+          }
+        }(),
+    ]);
+    expect(outcomes.where((success) => success), hasLength(1));
+    final afterRace = await settlement(marcos);
+    expect(marcosPending(afterRace), -500);
+    expect(
+        (afterRace['payments'] as List).map((row) => row['status']),
+        unorderedEquals(['confirmed', 'confirmed', 'pending']));
+    await resolve(ana, competing[outcomes.indexOf(false)], 'reject');
+    final rejected = await settlement(marcos);
+    expect(marcosPending(rejected), -500);
+    expect(
+        (rejected['payments'] as List).map((row) => row['status']),
+        unorderedEquals(['confirmed', 'confirmed', 'rejected']));
+
     final path = '$trip/$luciaId/billete.png';
     await lucia.storage.from(bucket).uploadBinary(path, base64Decode(demoPng),
         fileOptions: const FileOptions(contentType: 'image/png'));
@@ -210,6 +276,7 @@ void main() {
         params: {'p_trip': trip, 'p_user': anaId, 'p_role': 'editor'});
     await lucia
         .rpc<void>('archive_trip', params: {'p_trip': trip, 'p_archive': true});
+    await expectLater(register(500, 'e'), throwsA(isA<PostgrestException>()));
     await expectLater(ana.rpc<String>('save_activity', params: activity),
         throwsA(isA<PostgrestException>()));
     expect(await ana.from('activities').select().eq('trip_id', trip),
