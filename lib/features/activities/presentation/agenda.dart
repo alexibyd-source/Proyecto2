@@ -184,7 +184,7 @@ class _AgendaState extends State<Agenda> {
                     ].join('\n'),
                   ),
                   trailing: access.canEdit(row)
-                      ? PopupMenuButton<String>(
+                      ? TravelPopupMenuButton<String>(
                           onSelected: (value) => value == 'edit'
                               ? edit(selected, row)
                               : access.remove(

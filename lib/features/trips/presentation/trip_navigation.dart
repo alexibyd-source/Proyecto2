@@ -1,6 +1,8 @@
+import 'package:glisse_flutter/glisse_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/journal.dart';
+import '../../../core/widgets/travel_glass.dart';
 
 enum TripSection {
   agenda('Agenda', 'Plan del viaje', Icons.calendar_month_rounded),
@@ -31,23 +33,38 @@ class TripNavigation extends StatelessWidget {
   final bool side;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    container: true,
-    explicitChildNodes: true,
-    label: 'Secciones del viaje',
-    child: FocusTraversalGroup(
-      child: Material(
-        borderRadius: BorderRadius.circular(22),
-        color: navy,
-        elevation: 3,
-        shadowColor: const Color(0x38142e37),
-        clipBehavior: Clip.antiAlias,
-        child: TravelBackdrop(
-          child: side ? _sideMenu(context) : _bottomMenu(context),
-        ),
+  Widget build(BuildContext context) {
+    final menu = side ? _sideMenu(context) : _bottomMenu(context);
+    final radius = BorderRadius.circular(22);
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: 'Secciones del viaje',
+      child: FocusTraversalGroup(
+        child: useTravelGlass
+            ? ClipRRect(
+                borderRadius: radius,
+                child: GlassBackdrop(
+                  background: const TravelBackdrop(child: SizedBox.expand()),
+                  child: Glass(
+                    borderRadius: 22,
+                    tint: navy.withValues(alpha: .48),
+                    rimShine: .9,
+                    child: menu,
+                  ),
+                ),
+              )
+            : Material(
+                borderRadius: radius,
+                color: navy,
+                elevation: 3,
+                shadowColor: const Color(0x38142e37),
+                clipBehavior: Clip.antiAlias,
+                child: TravelBackdrop(child: menu),
+              ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _sideMenu(BuildContext context) => Padding(
     padding: const EdgeInsets.all(9),
@@ -150,7 +167,9 @@ class TripNavigation extends StatelessWidget {
               heightFactor: 1,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: const Color(0xff28564f),
+                  color: useTravelGlass
+                      ? const Color(0x8c4c8f7e)
+                      : const Color(0xff28564f),
                   border: Border.all(color: const Color(0x70ffd77b)),
                   borderRadius: BorderRadius.circular(15),
                 ),

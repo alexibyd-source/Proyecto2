@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'travel_glass.dart';
+
 class TravelAppearance extends StatefulWidget {
   const TravelAppearance({super.key, required this.builder});
 
@@ -98,7 +100,7 @@ class TravelThemeMenu extends StatelessWidget {
     final appearance = context
         .dependOnInheritedWidgetOfExactType<_AppearanceScope>();
     if (appearance == null) return const SizedBox.shrink();
-    return PopupMenuButton<ThemeMode>(
+    return TravelPopupMenuButton<ThemeMode>(
       tooltip: 'Tema de la aplicación',
       initialValue: appearance.mode,
       icon: Icon(_options[appearance.mode]!.icon),

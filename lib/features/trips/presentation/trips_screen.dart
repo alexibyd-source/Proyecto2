@@ -203,7 +203,7 @@ class _TripsScreenState extends State<TripsScreen> {
                 ),
         ),
       );
-      final sort = PopupMenuButton<_TripOrder>(
+      final sort = TravelPopupMenuButton<_TripOrder>(
         tooltip: 'Ordenar viajes',
         icon: const Icon(Icons.sort_rounded),
         style: IconButton.styleFrom(
@@ -380,7 +380,7 @@ class _TripsScreenState extends State<TripsScreen> {
       actions: [
         if (widget.backend.preview)
           const Text('Vista previa', style: smallLabel),
-        PopupMenuButton<String>(
+        TravelPopupMenuButton<String>(
           enabled: !signingOut,
           tooltip: 'Mi cuenta',
           icon: const Icon(Icons.account_circle_outlined),

@@ -205,6 +205,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.7.1"
+  glisse_flutter:
+    dependency: "direct main"
+    description:
+      name: glisse_flutter
+      sha256: "3f0fdf8f9f32d10f8213beb74e05ab723586b2d79b229d8ee100f1c88264e1d0"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.6.0"
   gotrue:
     dependency: transitive
     description:

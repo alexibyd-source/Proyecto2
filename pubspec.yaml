@@ -18,6 +18,7 @@ dependencies:
   material_ui: ^1.11.1
   shared_preferences: ^2.5.6
   web: ^1.1.1
+  glisse_flutter: ^0.6.0
 
 dev_dependencies:
   flutter_test:

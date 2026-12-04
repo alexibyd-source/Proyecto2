@@ -317,7 +317,7 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
               child: Material(
                 color: const Color(0xf022484b),
                 shape: const CircleBorder(),
-                child: PopupMenuButton<String>(
+                child: TravelPopupMenuButton<String>(
                   tooltip: 'Gestionar viaje',
                   icon: const Icon(Icons.tune_rounded, color: butter),
                   enabled: !managing,

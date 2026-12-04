@@ -144,7 +144,7 @@ class _ExpensesState extends State<Expenses> {
                 ),
                 onTap: () => detail(row),
                 trailing: access.canEdit(row)
-                    ? PopupMenuButton<String>(
+                    ? TravelPopupMenuButton<String>(
                         onSelected: (value) => value == 'edit'
                             ? edit(row)
                             : access.remove(

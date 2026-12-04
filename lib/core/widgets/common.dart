@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../services/backend.dart';
 import 'journal.dart';
 export 'journal.dart';
+export 'travel_glass.dart';
 
 const activityCategories = [
   'transporte',
