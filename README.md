@@ -58,6 +58,12 @@ En **Authentication → Users**, crea cuatro usuarios confirmados en el proyecto
 
 Ejecuta [el seed](supabase/seed/lisboa.sql) en el SQL Editor. El ejemplo precargado usa «Escapada a Lisboa · Ejemplo» para dejar disponible el nombre «Escapada a Lisboa» durante la demostración. Como Lucía, abre el viaje de ejemplo y sube [billete.png](supabase/seed/billete.png) desde **Documentos**. Esto crea el archivo y sus metadatos siguiendo el flujo normal de la app.
 
+### Cargar la demo en la cuenta de Alex
+
+1. Comprueba en **Authentication → Users** que `alexibyd@gmail.com` tenga una cuenta confirmada en el proyecto de Supabase que usa la web publicada.
+2. Ejecuta [demo_alex.sql](supabase/seed/demo_alex.sql) en el **SQL Editor** de ese proyecto. Carga Lisboa con agenda, gastos e invitación de ejemplo, y Sintra en **Archivados**. Alex figura como propietario y único miembro, así que los gastos suman 150 € y el saldo es cero. El perfil actual se conserva. Volver a ejecutar el script no duplica los viajes ni sobrescribe sus cambios.
+3. Entra en la web con esa cuenta y abre **Mis viajes**. Para añadir el documento privado, abre Lisboa y sube [billete.png](supabase/seed/billete.png) desde **Documentos**. El viaje y el archivo quedan disponibles en cualquier dispositivo donde se inicie sesión con esa cuenta.
+
 ## Modelo y permisos
 
 - `profiles` enlaza con Auth. Un usuario puede actualizar su nombre y consultar los perfiles de compañeros del mismo viaje.
