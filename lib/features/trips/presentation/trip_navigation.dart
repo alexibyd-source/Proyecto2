@@ -40,38 +40,44 @@ class TripNavigation extends StatelessWidget {
           final media = MediaQuery.of(context);
           // Glisse 0.6 uses 72 logical pixels per icon tab and 4 per edge.
           final glassWidth = TripSection.values.length * 72.0 + 8;
+          // Use flexible tabs when stretching the fixed-size bar would
+          // distort its icons too much or bypass the user's text scaling.
           if (constraints.maxWidth < glassWidth ||
+              constraints.maxWidth > glassWidth * 1.5 ||
               media.textScaler.scale(10) > 10) {
             return _menuSurface(context);
           }
-          return Center(
-            heightFactor: 1,
-            child: GlassTheme(
-              data: GlassThemeData.dark().copyWith(
-                glass: navy.withValues(alpha: .42),
-                foreground: onDark,
-                fill: butter,
-                selection: const Color(0x9c377b6b),
-                edge: const Color(0x55ffffff),
-                rimShine: .65,
-              ),
-              child: GlassBackdrop(
-                background: const ClipRRect(
-                  borderRadius: BorderRadius.all(Radius.circular(30)),
-                  child: TravelBackdrop(child: SizedBox.expand()),
+          return SizedBox(
+            height: 60,
+            child: FittedBox(
+              fit: BoxFit.fill,
+              child: GlassTheme(
+                data: GlassThemeData.dark().copyWith(
+                  glass: navy.withValues(alpha: .42),
+                  foreground: onDark,
+                  fill: butter,
+                  selection: const Color(0x9c377b6b),
+                  edge: const Color(0x55ffffff),
+                  rimShine: .65,
                 ),
-                child: GlassTabBar<TripSection>(
-                  semanticLabel: 'Secciones del viaje',
-                  items: [
-                    for (final section in TripSection.values)
-                      GlassSegment(
-                        value: section,
-                        label: section.label,
-                        icon: section.icon,
-                      ),
-                  ],
-                  value: selected,
-                  onChanged: onSelect,
+                child: GlassBackdrop(
+                  background: const ClipRRect(
+                    borderRadius: BorderRadius.all(Radius.circular(30)),
+                    child: TravelBackdrop(child: SizedBox.expand()),
+                  ),
+                  child: GlassTabBar<TripSection>(
+                    semanticLabel: 'Secciones del viaje',
+                    items: [
+                      for (final section in TripSection.values)
+                        GlassSegment(
+                          value: section,
+                          label: section.label,
+                          icon: section.icon,
+                        ),
+                    ],
+                    value: selected,
+                    onChanged: onSelect,
+                  ),
                 ),
               ),
             ),

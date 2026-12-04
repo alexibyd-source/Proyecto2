@@ -496,16 +496,21 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
                   final section = _buildSection(access, wide: wide);
                   return Padding(
                     padding: EdgeInsets.fromLTRB(
-                      wide ? 18 : 10,
+                      wide ? 18 : 0,
                       10,
-                      wide ? 18 : 10,
+                      wide ? 18 : 0,
                       wide ? 9 : 20,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         if (bounds.maxHeight >= 350) ...[
-                          _buildHeader(access, wide: wide),
+                          Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: wide ? 0 : 10,
+                            ),
+                            child: _buildHeader(access, wide: wide),
+                          ),
                           SizedBox(height: wide ? 15 : 9),
                         ],
                         Expanded(
@@ -521,7 +526,12 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
                                     Expanded(child: section),
                                   ],
                                 )
-                              : section,
+                              : Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                  ),
+                                  child: section,
+                                ),
                         ),
                         if (!wide) ...[const SizedBox(height: 8), menu],
                       ],

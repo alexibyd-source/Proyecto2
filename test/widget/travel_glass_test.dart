@@ -60,10 +60,13 @@ void main() {
                   PopupMenuItem(value: 'edit', child: Text('Editar')),
                 ],
               ),
-              TripNavigation(
-                selected: TripSection.agenda,
-                onSelect: (value) => section = value,
-                side: false,
+              SizedBox(
+                width: 375,
+                child: TripNavigation(
+                  selected: TripSection.agenda,
+                  onSelect: (value) => section = value,
+                  side: false,
+                ),
               ),
             ],
           ),

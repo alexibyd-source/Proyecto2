@@ -234,7 +234,11 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final size in [const Size(375, 760), const Size(1280, 800)]) {
+  for (final size in [
+    const Size(375, 760),
+    const Size(500, 800),
+    const Size(1280, 800),
+  ]) {
     testWidgets('Agenda, filtros y balance en ${size.width.toInt()} px', (
       tester,
     ) async {
@@ -246,10 +250,13 @@ void main() {
 
       await tester.tap(find.text('Explorar viaje'));
       await tester.pumpAndSettle();
-      expect(
-        tester.widget<TripNavigation>(find.byType(TripNavigation)).side,
-        size.width >= 820,
-      );
+      final navigation = find.byType(TripNavigation);
+      final wide = size.width >= 820;
+      expect(tester.widget<TripNavigation>(navigation).side, wide);
+      if (!wide) {
+        expect(tester.getTopLeft(navigation).dx, 0);
+        expect(tester.getSize(navigation).width, size.width);
+      }
       expect(find.text('Visita a Belém'), findsOneWidget);
       await tester.tap(find.text('Todas'));
       await tester.pumpAndSettle();
