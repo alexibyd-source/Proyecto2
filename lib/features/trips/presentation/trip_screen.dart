@@ -499,7 +499,7 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
                       wide ? 18 : 10,
                       10,
                       wide ? 18 : 10,
-                      9,
+                      wide ? 9 : 20,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
