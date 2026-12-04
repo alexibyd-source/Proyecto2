@@ -41,7 +41,6 @@ class TripNavigation extends StatelessWidget {
           // Glisse 0.6 uses 72 logical pixels per icon tab and 4 per edge.
           final glassWidth = TripSection.values.length * 72.0 + 8;
           if (constraints.maxWidth < glassWidth ||
-              media.disableAnimations ||
               media.textScaler.scale(10) > 10) {
             return _menuSurface(context);
           }
@@ -53,6 +52,8 @@ class TripNavigation extends StatelessWidget {
                 foreground: onDark,
                 fill: butter,
                 selection: const Color(0x9c377b6b),
+                edge: const Color(0x55ffffff),
+                rimShine: .65,
               ),
               child: GlassBackdrop(
                 background: const ClipRRect(
@@ -89,7 +90,7 @@ class TripNavigation extends StatelessWidget {
       explicitChildNodes: true,
       label: 'Secciones del viaje',
       child: FocusTraversalGroup(
-        child: useTravelGlass
+        child: !side || useTravelGlass
             ? ClipRRect(
                 borderRadius: radius,
                 child: GlassBackdrop(

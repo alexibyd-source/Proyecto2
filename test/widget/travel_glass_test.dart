@@ -28,6 +28,7 @@ void main() {
     );
 
     expect(find.byType(GlassTabBar<TripSection>), findsNothing);
+    expect(find.byType(Glass), findsOneWidget);
     await tester.tapAt(tester.getCenter(find.bySemanticsLabel('Documentos')));
     expect(section, TripSection.documents);
     expect(tester.takeException(), isNull);
