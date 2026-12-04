@@ -533,7 +533,21 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
                                   child: section,
                                 ),
                         ),
-                        if (!wide) ...[const SizedBox(height: 8), menu],
+                        if (!wide) ...[
+                          const SizedBox(height: 8),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Center(
+                              heightFactor: 1,
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 336,
+                                ),
+                                child: menu,
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   );

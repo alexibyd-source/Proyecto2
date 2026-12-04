@@ -235,6 +235,7 @@ void main() {
   });
 
   for (final size in [
+    const Size(340, 760),
     const Size(375, 760),
     const Size(500, 800),
     const Size(1280, 800),
@@ -254,8 +255,12 @@ void main() {
       final wide = size.width >= 820;
       expect(tester.widget<TripNavigation>(navigation).side, wide);
       if (!wide) {
-        expect(tester.getTopLeft(navigation).dx, 0);
-        expect(tester.getSize(navigation).width, size.width);
+        final expectedWidth = (size.width - 32).clamp(0, 336);
+        expect(
+          tester.getTopLeft(navigation).dx,
+          (size.width - expectedWidth) / 2,
+        );
+        expect(tester.getSize(navigation).width, expectedWidth);
       }
       expect(find.text('Visita a Belém'), findsOneWidget);
       await tester.tap(find.text('Todas'));

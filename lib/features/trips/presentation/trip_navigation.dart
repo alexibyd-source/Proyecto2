@@ -40,17 +40,14 @@ class TripNavigation extends StatelessWidget {
           final media = MediaQuery.of(context);
           // Glisse 0.6 uses 72 logical pixels per icon tab and 4 per edge.
           final glassWidth = TripSection.values.length * 72.0 + 8;
-          // Use flexible tabs when stretching the fixed-size bar would
-          // distort its icons too much or bypass the user's text scaling.
           if (constraints.maxWidth < glassWidth ||
-              constraints.maxWidth > glassWidth * 1.5 ||
               media.textScaler.scale(10) > 10) {
             return _menuSurface(context);
           }
           return SizedBox(
-            height: 60,
+            width: constraints.maxWidth,
             child: FittedBox(
-              fit: BoxFit.fill,
+              fit: BoxFit.contain,
               child: GlassTheme(
                 data: GlassThemeData.dark().copyWith(
                   glass: navy.withValues(alpha: .42),
