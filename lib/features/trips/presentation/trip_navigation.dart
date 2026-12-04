@@ -34,6 +34,54 @@ class TripNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!side) {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final media = MediaQuery.of(context);
+          // Glisse 0.6 uses 72 logical pixels per icon tab and 4 per edge.
+          final glassWidth = TripSection.values.length * 72.0 + 8;
+          if (constraints.maxWidth < glassWidth ||
+              media.disableAnimations ||
+              media.textScaler.scale(10) > 10) {
+            return _menuSurface(context);
+          }
+          return Center(
+            heightFactor: 1,
+            child: GlassTheme(
+              data: GlassThemeData.dark().copyWith(
+                glass: navy.withValues(alpha: .42),
+                foreground: onDark,
+                fill: butter,
+                selection: const Color(0x9c377b6b),
+              ),
+              child: GlassBackdrop(
+                background: const ClipRRect(
+                  borderRadius: BorderRadius.all(Radius.circular(30)),
+                  child: TravelBackdrop(child: SizedBox.expand()),
+                ),
+                child: GlassTabBar<TripSection>(
+                  semanticLabel: 'Secciones del viaje',
+                  items: [
+                    for (final section in TripSection.values)
+                      GlassSegment(
+                        value: section,
+                        label: section.label,
+                        icon: section.icon,
+                      ),
+                  ],
+                  value: selected,
+                  onChanged: onSelect,
+                ),
+              ),
+            ),
+          );
+        },
+      );
+    }
+    return _menuSurface(context);
+  }
+
+  Widget _menuSurface(BuildContext context) {
     final menu = side ? _sideMenu(context) : _bottomMenu(context);
     final radius = BorderRadius.circular(22);
     return Semantics(
@@ -225,6 +273,7 @@ class TripNavigation extends StatelessWidget {
   );
 
   Widget _target(TripSection section, {required Widget child}) => Semantics(
+    label: section.label,
     selected: selected == section,
     button: true,
     child: Material(
@@ -234,7 +283,7 @@ class TripNavigation extends StatelessWidget {
         borderRadius: BorderRadius.circular(15),
         hoverColor: const Color(0x1fffffff),
         focusColor: const Color(0x30ffffff),
-        child: child,
+        child: ExcludeSemantics(child: child),
       ),
     ),
   );

@@ -105,7 +105,7 @@ void main() {
     await _pumpTrip(tester, backend);
     expect(find.text('Visita a Belém'), findsOneWidget);
 
-    await tester.tap(find.text('Gastos'));
+    await tester.tapAt(tester.getCenter(find.bySemanticsLabel('Gastos')));
     await tester.pump();
     expect(find.text('Escapada a Lisboa'), findsOneWidget);
     final menu = find.byType(TripNavigation);
@@ -115,7 +115,7 @@ void main() {
     expect(find.byType(LoadingPanel), findsOneWidget);
     expect(find.text('Visita a Belém'), findsNothing);
 
-    await tester.tap(find.text('Documentos'));
+    await tester.tapAt(tester.getCenter(find.bySemanticsLabel('Documentos')));
     await tester.pumpAndSettle();
     backend.release.complete();
     await tester.pumpAndSettle();
@@ -123,7 +123,7 @@ void main() {
     expect(tester.widget<TripNavigation>(menu).selected, TripSection.documents);
     expect(find.text('Ver balance'), findsNothing);
 
-    await tester.tap(find.text('Gastos'));
+    await tester.tapAt(tester.getCenter(find.bySemanticsLabel('Gastos')));
     await tester.pumpAndSettle();
     expect(find.text('Ver balance'), findsOneWidget);
     expect(find.byType(LoadingPanel), findsNothing);
@@ -134,7 +134,7 @@ void main() {
     (tester) async {
       final backend = _SlowExpenses();
       await _pumpTrip(tester, backend);
-      await tester.tap(find.text('Gastos'));
+      await tester.tapAt(tester.getCenter(find.bySemanticsLabel('Gastos')));
       await tester.pumpAndSettle();
       expect(find.byType(LoadingPanel), findsOneWidget);
 
@@ -142,7 +142,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('No se pudo cargar esta sección'), findsOneWidget);
       expect(find.text('Escapada a Lisboa'), findsOneWidget);
-      expect(find.text('Documentos'), findsOneWidget);
+      expect(find.bySemanticsLabel('Documentos'), findsOneWidget);
 
       await tester.tap(find.text('Reintentar'));
       await tester.pumpAndSettle();
@@ -165,14 +165,14 @@ void main() {
 
     await tester.tap(find.text('Explorar viaje'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Documentos'));
+    await tester.tapAt(tester.getCenter(find.bySemanticsLabel('Documentos')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Billete de ejemplo'));
     await tester.pumpAndSettle();
     expect(find.byType(AlertDialog), findsOneWidget);
     await tester.tap(find.text('Cerrar'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Miembros'));
+    await tester.tapAt(tester.getCenter(find.bySemanticsLabel('Miembros')));
     await tester.pumpAndSettle();
     expect(find.text('ines@example.com'), findsNothing);
     expect(find.text('ana@example.com'), findsNothing);
@@ -258,7 +258,7 @@ void main() {
       expect(find.text('Almuerzo en el mercado'), findsOneWidget);
       expect(find.text('Visita a Belém'), findsNothing);
 
-      await tester.tap(find.text('Gastos'));
+      await tester.tapAt(tester.getCenter(find.bySemanticsLabel('Gastos')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Ver balance'));
       await tester.pumpAndSettle();
