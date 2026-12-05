@@ -13,6 +13,7 @@ const publishableKey = String.fromEnvironment('SUPABASE_KEY');
 String get authRedirect =>
     kIsWeb ? Uri.base.resolve('./').toString() : 'viajeencomun://auth/callback';
 const documentBucket = 'trip-documents';
+const tripCoverBucket = 'trip-covers';
 
 String newOperationId() {
   final random = Random.secure();
@@ -104,6 +105,34 @@ class Backend {
 
   String documentPath(String trip, String extension) =>
       '$trip/$user/${newOperationId()}.$extension';
+
+  String tripCoverPath(String extension) =>
+      '$user/${newOperationId()}.$extension';
+
+  Future<void> uploadTripCover(
+    String path,
+    Uint8List bytes,
+    String mime,
+  ) async {
+    final bucket = client.storage.from(tripCoverBucket);
+    try {
+      await bucket.uploadBinary(
+        path,
+        bytes,
+        fileOptions: FileOptions(contentType: mime),
+      );
+    } catch (_) {
+      // The upload can succeed even if its response is lost.
+      if (!await bucket.exists(path)) rethrow;
+    }
+  }
+
+  Future<String> tripCoverUrl(String path) =>
+      client.storage.from(tripCoverBucket).createSignedUrl(path, 60);
+
+  Future<void> cleanTripCovers(List<String> paths) async {
+    await client.storage.from(tripCoverBucket).remove(paths);
+  }
 
   Future<void> upload(
     String path,

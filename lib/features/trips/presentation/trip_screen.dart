@@ -9,6 +9,7 @@ import '../../activities/presentation/agenda.dart';
 import '../../documents/presentation/documents.dart';
 import '../../expenses/presentation/expenses.dart';
 import '../../members/presentation/members.dart';
+import 'trip_cover.dart';
 import 'trip_navigation.dart';
 import 'trips_screen.dart';
 
@@ -228,10 +229,15 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
   Widget _buildHeader(TripAccess access, {required bool wide}) {
     final trip = access.trip;
     final destination = trip['destination'] as String;
-    final hasCover = wide && destination.toLowerCase().contains('lisboa');
+    final path = trip['cover_path'] as String?;
+    final hasCover =
+        path != null || (wide && destination.toLowerCase().contains('lisboa'));
     final description = (trip['description'] as String?)?.trim();
     return TravelCover(
       showImage: hasCover,
+      image: path == null
+          ? null
+          : TripCoverImage(backend: access.backend, path: path),
       portrait: !wide,
       child: Stack(
         children: [
@@ -244,7 +250,7 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
             ),
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                maxWidth: hasCover ? 430 : double.infinity,
+                maxWidth: wide && hasCover ? 430 : double.infinity,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

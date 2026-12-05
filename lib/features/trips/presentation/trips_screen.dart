@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import '../../../core/services/backend.dart';
 import '../../../core/widgets/common.dart';
 import '../../auth/presentation/profile_screen.dart';
+import 'trip_cover.dart';
 import 'trip_screen.dart';
 
 enum _TripOrder { date, title }
@@ -21,7 +22,7 @@ Future<bool> editTrip(
   BuildContext context,
   Backend backend, [
   RowData? existing,
-]) {
+]) async {
   var title = existing?['title'] as String? ?? '';
   var destination = existing?['destination'] as String? ?? '';
   var description = existing?['description'] as String? ?? '';
@@ -29,7 +30,11 @@ Future<bool> editTrip(
       ? DateUtils.dateOnly(DateTime.now())
       : DateTime.parse(existing['start_date']);
   var end = existing == null ? start : DateTime.parse(existing['end_date']);
-  return openForm(
+  CoverSelection? cover;
+  String? coverPath;
+  String? uploadedPath;
+  final pendingCovers = <String>[];
+  final saved = await openForm(
     context,
     existing == null ? 'Crear viaje' : 'Editar viaje',
     [
@@ -50,18 +55,46 @@ Future<bool> editTrip(
             : null,
       ),
       textField('Descripción', description, (v) => description = v, lines: 3),
+      if (existing == null)
+        TripCoverField(
+          onChanged: (value) {
+            cover = value;
+            coverPath = null;
+          },
+        ),
     ],
     () async {
-      await backend.rpc('save_trip', {
-        'p_id': existing?['id'],
+      final fields = {
         'p_title': title,
         'p_destination': destination,
         'p_start': dateKey(start),
         'p_end': dateKey(end),
         'p_description': description.trim(),
-      });
+      };
+      final selected = cover;
+      if (selected == null) {
+        await backend.rpc('save_trip', {'p_id': existing?['id'], ...fields});
+        return;
+      }
+
+      final path = coverPath ??= backend.tripCoverPath(selected.extension);
+      if (!pendingCovers.contains(path)) pendingCovers.add(path);
+      if (uploadedPath != path) {
+        await backend.uploadTripCover(path, selected.bytes, selected.mime);
+        uploadedPath = path;
+      }
+      await backend.rpc('create_trip_with_cover', {...fields, 'p_cover': path});
+      pendingCovers.remove(path);
     },
   );
+  if (pendingCovers.isNotEmpty) {
+    try {
+      await backend.cleanTripCovers(pendingCovers);
+    } catch (_) {
+      // A cleanup failure does not invalidate a successfully saved trip.
+    }
+  }
+  return saved;
 }
 
 class TripsScreen extends StatefulWidget {
@@ -364,6 +397,7 @@ class _TripsScreenState extends State<TripsScreen> {
                 key: ValueKey(trip['id']),
                 width: width,
                 child: _TripTicket(
+                  backend: widget.backend,
                   trip: trip,
                   open: () => openTrip(trip['id']),
                 ),
@@ -478,8 +512,13 @@ class _TripsScreenState extends State<TripsScreen> {
 }
 
 class _TripTicket extends StatefulWidget {
-  const _TripTicket({required this.trip, required this.open});
+  const _TripTicket({
+    required this.backend,
+    required this.trip,
+    required this.open,
+  });
 
+  final Backend backend;
   final RowData trip;
   final VoidCallback open;
 
@@ -503,21 +542,29 @@ class _TripTicketState extends State<_TripTicket> {
     final tint = archived ? colors.errorContainer : colors.primaryContainer;
     final highlighted = hovered || focused;
     final duration = travelMotion(context, 210);
+    final path = trip['cover_path'] as String?;
+    final fallback = destination.toLowerCase().contains('lisboa')
+        ? Image.asset(poster, fit: BoxFit.cover, excludeFromSemantics: true)
+        : const TravelBackdrop(
+            child: Center(
+              child: Icon(
+                Icons.flight_takeoff_rounded,
+                color: butter,
+                size: 37,
+              ),
+            ),
+          );
     final artwork = ClipRect(
       child: AnimatedScale(
         scale: highlighted && duration != Duration.zero ? 1.07 : 1,
         duration: duration,
         curve: Curves.easeOutCubic,
-        child: destination.toLowerCase().contains('lisboa')
-            ? Image.asset(poster, fit: BoxFit.cover, excludeFromSemantics: true)
-            : const TravelBackdrop(
-                child: Center(
-                  child: Icon(
-                    Icons.flight_takeoff_rounded,
-                    color: butter,
-                    size: 37,
-                  ),
-                ),
+        child: path == null
+            ? fallback
+            : TripCoverImage(
+                backend: widget.backend,
+                path: path,
+                fallback: fallback,
               ),
       ),
     );

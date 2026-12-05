@@ -5,6 +5,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'package:viaje_en_comun/core/services/backend.dart'
+    show newOperationId, tripCoverBucket;
+
 const bucket = 'trip-documents';
 const demoPng =
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGNgAAIAAAUAAen63NgAAAAASUVORK5CYII=';
@@ -33,14 +36,28 @@ void main() {
     final luciaId = lucia.auth.currentUser!.id;
     final anaId = ana.auth.currentUser!.id;
     final marcosId = marcos.auth.currentUser!.id;
-    final trip = await lucia.rpc<String>('save_trip', params: {
-      'p_id': null,
+    final covers = lucia.storage.from(tripCoverBucket);
+    final coverPath = '$luciaId/${newOperationId()}.png';
+    await covers.uploadBinary(coverPath, base64Decode(demoPng),
+        fileOptions: const FileOptions(contentType: 'image/png'));
+    final tripFields = {
       'p_title': 'Prueba Lisboa ${DateTime.now().toIso8601String()}',
       'p_destination': 'Lisboa',
       'p_start': '2030-04-03',
       'p_end': '2030-04-05',
       'p_description': '',
-    });
+      'p_cover': coverPath,
+    };
+    final trip =
+        await lucia.rpc<String>('create_trip_with_cover', params: tripFields);
+    expect(await lucia.rpc<String>('create_trip_with_cover', params: tripFields),
+        trip);
+    await expectLater(
+        outsider.rpc<String>('create_trip_with_cover', params: tripFields),
+        throwsA(isA<PostgrestException>()));
+    await expectLater(
+        outsider.storage.from(tripCoverBucket).createSignedUrl(coverPath, 60),
+        throwsA(isA<StorageException>()));
     expect(
         await lucia
             .from('trip_members')
@@ -72,6 +89,12 @@ void main() {
             .eq('user_id', anaId),
         hasLength(1));
     await accept(marcos, await invite('marcos', 'reader'));
+    expect(
+        await marcos.from('trips').select('cover_path').eq('id', trip).single(),
+        {'cover_path': coverPath});
+    expect(
+        await marcos.storage.from(tripCoverBucket).createSignedUrl(coverPath, 60),
+        isNotEmpty);
 
     final subscribed = Completer<void>();
     final notification = Completer<void>();

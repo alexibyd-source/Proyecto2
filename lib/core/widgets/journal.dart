@@ -424,9 +424,11 @@ class TravelCover extends StatelessWidget {
     required this.child,
     this.showImage = true,
     this.portrait = false,
+    this.image,
   });
 
   final Widget child;
+  final Widget? image;
   final bool showImage, portrait;
 
   @override
@@ -439,14 +441,16 @@ class TravelCover extends StatelessWidget {
         if (showImage)
           Positioned.fill(
             left: portrait ? 0 : 175,
-            child: Image.asset(
-              poster,
-              fit: BoxFit.cover,
-              alignment: portrait
-                  ? const Alignment(0, -.18)
-                  : const Alignment(0, .28),
-              excludeFromSemantics: true,
-            ),
+            child:
+                image ??
+                Image.asset(
+                  poster,
+                  fit: BoxFit.cover,
+                  alignment: portrait
+                      ? const Alignment(0, -.18)
+                      : const Alignment(0, .28),
+                  excludeFromSemantics: true,
+                ),
           ),
         if (showImage)
           Positioned.fill(

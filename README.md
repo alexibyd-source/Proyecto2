@@ -74,6 +74,12 @@ Ejecuta [el seed](supabase/seed/lisboa.sql) en el SQL Editor. El ejemplo precarg
 - El bucket privado comprueba pertenencia al viaje. El documento se registra después de confirmar que existe el objeto en Storage. La app reintenta con la misma ruta, intenta limpiar al cancelar y, al deslizar hacia abajo en Documentos, busca archivos abandonados con más de una hora. Para abrir un documento se genera una URL firmada válida durante 60 segundos.
 - La agenda usa un canal privado por viaje. Los cambios emiten un aviso sin contenido y los clientes vuelven a consultar bajo RLS. La app también recarga al recuperar la suscripción, al regresar del segundo plano y al volver a la pestaña. [Supabase Realtime Broadcast](https://supabase.com/docs/guides/realtime/broadcast)
 
+## Portada del viaje
+
+En **Crear viaje**, puedes añadir una portada JPG, PNG o WebP de hasta 5 MB. Se muestra en **Mis viajes** y en la cabecera del viaje. El archivo se guarda en un bucket privado al que pueden acceder los miembros del viaje.
+
+Si tu proyecto de Supabase ya está en uso, aplica [la migración de portadas](supabase/migrations/202612050001_trip_covers.sql) antes de publicar la app con esta función.
+
 ## Liquidación de deudas
 
 En **Gastos → Ver balance → Quién paga a quién**, cada persona puede registrar un pago total o parcial de su deuda. El destinatario confirma que ha recibido el dinero. El saldo pendiente baja solo tras la confirmación. El historial conserva los pagos confirmados, rechazados y cancelados. Cualquier miembro, incluido un lector, puede intervenir como pagador o destinatario de sus propios pagos.
