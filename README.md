@@ -76,9 +76,9 @@ Ejecuta [el seed](supabase/seed/lisboa.sql) en el SQL Editor. El ejemplo precarg
 
 ## Portada del viaje
 
-En **Crear viaje**, puedes añadir una portada JPG, PNG o WebP de hasta 5 MB. Se muestra en **Mis viajes** y en la cabecera del viaje. El archivo se guarda en un bucket privado al que pueden acceder los miembros del viaje.
+En **Crear viaje**, puedes añadir una portada JPG, PNG o WebP de hasta 5 MB. El propietario puede añadirla, cambiarla o quitarla desde **Gestionar viaje → Editar viaje**. El cambio se muestra al guardar, en **Mis viajes** y en la cabecera del viaje. El archivo se guarda en un bucket privado al que pueden acceder los miembros del viaje.
 
-Si tu proyecto de Supabase ya está en uso, aplica [la migración de portadas](supabase/migrations/202612050001_trip_covers.sql) antes de publicar la app con esta función.
+Si tu proyecto de Supabase ya está en uso, aplica las migraciones pendientes en orden de fecha, incluidas [la de portadas](supabase/migrations/202612050001_trip_covers.sql) y [la de edición de portadas](supabase/migrations/202612100002_update_trip_cover.sql).
 
 ## Liquidación de deudas
 

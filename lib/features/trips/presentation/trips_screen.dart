@@ -30,10 +30,12 @@ Future<bool> editTrip(
       ? DateUtils.dateOnly(DateTime.now())
       : DateTime.parse(existing['start_date']);
   var end = existing == null ? start : DateTime.parse(existing['end_date']);
+  final originalCoverPath = existing?['cover_path'] as String?;
   CoverSelection? cover;
+  var coverChanged = false;
   String? coverPath;
   String? uploadedPath;
-  final pendingCovers = <String>[];
+  final pendingCovers = <String>{};
   final saved = await openForm(
     context,
     existing == null ? 'Crear viaje' : 'Editar viaje',
@@ -55,13 +57,16 @@ Future<bool> editTrip(
             : null,
       ),
       textField('Descripción', description, (v) => description = v, lines: 3),
-      if (existing == null)
-        TripCoverField(
-          onChanged: (value) {
-            cover = value;
-            coverPath = null;
-          },
-        ),
+      TripCoverField(
+        currentCover: originalCoverPath == null
+            ? null
+            : TripCoverImage(backend: backend, path: originalCoverPath),
+        onChanged: (value) {
+          cover = value;
+          coverChanged = true;
+          coverPath = null;
+        },
+      ),
     ],
     () async {
       final fields = {
@@ -72,24 +77,39 @@ Future<bool> editTrip(
         'p_description': description.trim(),
       };
       final selected = cover;
-      if (selected == null) {
+      if (selected == null && (existing == null || !coverChanged)) {
         await backend.rpc('save_trip', {'p_id': existing?['id'], ...fields});
         return;
       }
 
-      final path = coverPath ??= backend.tripCoverPath(selected.extension);
-      if (!pendingCovers.contains(path)) pendingCovers.add(path);
-      if (uploadedPath != path) {
-        await backend.uploadTripCover(path, selected.bytes, selected.mime);
-        uploadedPath = path;
+      String? path;
+      if (selected != null) {
+        path = coverPath ??= backend.tripCoverPath(selected.extension);
+        pendingCovers.add(path);
+        if (uploadedPath != path) {
+          await backend.uploadTripCover(path, selected.bytes, selected.mime);
+          uploadedPath = path;
+        }
       }
-      await backend.rpc('create_trip_with_cover', {...fields, 'p_cover': path});
+      if (existing == null) {
+        await backend.rpc('create_trip_with_cover', {...fields, 'p_cover': path});
+      } else {
+        final previousPath = await backend.rpc('update_trip_with_cover', {
+          'p_id': existing['id'],
+          ...fields,
+          'p_cover': path,
+        }) as String?;
+        if (previousPath != null) pendingCovers.add(previousPath);
+        if (originalCoverPath != null && originalCoverPath != path) {
+          pendingCovers.add(originalCoverPath);
+        }
+      }
       pendingCovers.remove(path);
     },
   );
   if (pendingCovers.isNotEmpty) {
     try {
-      await backend.cleanTripCovers(pendingCovers);
+      await backend.cleanTripCovers(pendingCovers.toList());
     } catch (_) {
       // A cleanup failure does not invalidate a successfully saved trip.
     }

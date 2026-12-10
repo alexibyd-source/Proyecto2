@@ -18,9 +18,10 @@ const _maxCoverBytes = 5 * 1024 * 1024;
 typedef CoverSelection = ({Uint8List bytes, String extension, String mime});
 
 class TripCoverField extends StatefulWidget {
-  const TripCoverField({super.key, required this.onChanged});
+  const TripCoverField({super.key, required this.onChanged, this.currentCover});
 
   final ValueChanged<CoverSelection?> onChanged;
+  final Widget? currentCover;
 
   @override
   State<TripCoverField> createState() => _TripCoverFieldState();
@@ -28,10 +29,14 @@ class TripCoverField extends StatefulWidget {
 
 class _TripCoverFieldState extends State<TripCoverField> {
   CoverSelection? selection;
+  bool removed = false;
   bool picking = false;
 
   void select(CoverSelection? value) {
-    setState(() => selection = value);
+    setState(() {
+      selection = value;
+      removed = value == null;
+    });
     widget.onChanged(value);
   }
 
@@ -86,19 +91,25 @@ class _TripCoverFieldState extends State<TripCoverField> {
   @override
   Widget build(BuildContext context) {
     final cover = selection;
+    Widget? preview = removed ? null : widget.currentCover;
+    if (cover != null) {
+      preview = Image.memory(
+        cover.bytes,
+        cacheWidth: 640,
+        fit: BoxFit.cover,
+        semanticLabel: 'Vista previa de la portada',
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (cover != null)
+        if (preview != null)
           ClipRRect(
             borderRadius: BorderRadius.circular(14),
-            child: Image.memory(
-              cover.bytes,
+            child: SizedBox(
               height: 140,
               width: double.infinity,
-              cacheWidth: 640,
-              fit: BoxFit.cover,
-              semanticLabel: 'Vista previa de la portada',
+              child: preview,
             ),
           ),
         Wrap(
@@ -108,12 +119,12 @@ class _TripCoverFieldState extends State<TripCoverField> {
             OutlinedButton.icon(
               onPressed: picking ? null : pick,
               icon: const Icon(Icons.add_photo_alternate_outlined),
-              label: Text(cover == null ? 'Añadir portada' : 'Cambiar portada'),
+              label: Text(preview == null ? 'Añadir portada' : 'Cambiar portada'),
             ),
-            if (cover != null)
+            if (preview != null)
               TextButton(
                 onPressed: picking ? null : () => select(null),
-                child: const Text('Quitar'),
+                child: const Text('Quitar portada'),
               ),
           ],
         ),

@@ -223,6 +223,46 @@ void main() {
     expect(find.text('Visita a Belém'), findsOneWidget);
   });
 
+  testWidgets('Editar viaje conserva la portada o permite quitarla al guardar', (
+    tester,
+  ) async {
+    final backend = _CoverPreview();
+    final initialCover = backend.coverPath;
+    await _pumpTrip(tester, backend);
+
+    Future<void> openEdit() async {
+      await tester.tap(find.byTooltip('Gestionar viaje'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Editar viaje'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> save() async {
+      final button = find.text('Guardar');
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+    }
+
+    await openEdit();
+    expect(find.text('Cambiar portada'), findsOneWidget);
+    await save();
+    expect(backend.lastRpc, 'save_trip');
+    expect(backend.coverPath, initialCover);
+
+    await openEdit();
+    final remove = find.text('Quitar portada');
+    await tester.ensureVisible(remove);
+    await tester.tap(remove);
+    await tester.pumpAndSettle();
+    expect(find.text('Añadir portada'), findsOneWidget);
+    expect(backend.coverPath, initialCover);
+    await save();
+    expect(backend.lastRpc, 'update_trip_with_cover');
+    expect(backend.coverPath, isNull);
+    expect(backend.cleanedCovers, [initialCover]);
+  });
+
   testWidgets('La demo abre documentos, miembros, perfil y acceso', (
     tester,
   ) async {
@@ -427,4 +467,35 @@ class _AgendaChannel extends Fake implements RealtimeChannel {
     status = callback!;
     return this;
   }
+}
+
+class _CoverPreview extends _RealtimePreview {
+  String? coverPath = 'lucia/portada.png';
+  String? lastRpc;
+  final cleanedCovers = <String>[];
+
+  @override
+  Future<RowData> trip(String id) async => {
+    ...await super.trip(id),
+    'cover_path': coverPath,
+  };
+
+  @override
+  Future<String> tripCoverUrl(String path) async =>
+      throw StateError('Sin Storage en la prueba de widgets');
+
+  @override
+  Future<dynamic> rpc(String name, RowData parameters) async {
+    lastRpc = name;
+    if (name == 'update_trip_with_cover') {
+      final previous = coverPath;
+      coverPath = parameters['p_cover'] as String?;
+      return previous;
+    }
+    return 'lisboa';
+  }
+
+  @override
+  Future<void> cleanTripCovers(List<String> paths) async =>
+      cleanedCovers.addAll(paths);
 }

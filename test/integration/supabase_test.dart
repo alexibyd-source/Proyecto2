@@ -116,6 +116,30 @@ void main() {
         await marcos.storage.from(tripCoverBucket).createSignedUrl(coverPath, 60),
         isNotEmpty);
 
+    Future<String?> updateCover(SupabaseClient client, String? path) =>
+        client.rpc<String?>('update_trip_with_cover', params: {
+          ...tripFields,
+          'p_id': trip,
+          'p_cover': path,
+        });
+    final newCover = '$luciaId/${newOperationId()}.png';
+    await covers.uploadBinary(newCover, base64Decode(demoPng),
+        fileOptions: const FileOptions(contentType: 'image/png'));
+    await expectLater(updateCover(ana, null), throwsA(isA<PostgrestException>()));
+    expect(await updateCover(lucia, newCover), coverPath);
+    expect(await updateCover(lucia, newCover), isNull);
+    expect(
+        await marcos.from('trips').select('cover_path').eq('id', trip).single(),
+        {'cover_path': newCover});
+    expect(
+        await marcos.storage.from(tripCoverBucket).createSignedUrl(newCover, 60),
+        isNotEmpty);
+    expect(await updateCover(lucia, null), newCover);
+    expect(
+        await marcos.from('trips').select('cover_path').eq('id', trip).single(),
+        {'cover_path': null});
+    await covers.remove([coverPath, newCover]);
+
     final subscribed = Completer<void>();
     final notification = Completer<void>();
     final channel = lucia
