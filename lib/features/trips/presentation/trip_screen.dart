@@ -15,6 +15,8 @@ import 'trips_screen.dart';
 
 typedef TripOverview = ({RowData trip, List<RowData> members});
 
+enum _AgendaConnection { connected, disconnected, refreshing }
+
 class TripAccess {
   TripAccess(this.backend, this.trip, this.members, this.refresh);
   final Backend backend;
@@ -99,9 +101,15 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
   late Future<List<RowData>> sectionData;
   RealtimeChannel? channel;
   Timer? debounce;
-  bool reconnecting = false;
-  String? connectivity;
+  _AgendaConnection agendaConnection = _AgendaConnection.connected;
   bool managing = false;
+
+  String? get agendaNotice => switch (agendaConnection) {
+    _AgendaConnection.connected => null,
+    _AgendaConnection.disconnected =>
+      'Agenda en directo desconectada. Puedes recargar manualmente.',
+    _AgendaConnection.refreshing => 'Conexión recuperada. Actualizando agenda…',
+  };
 
   @override
   void initState() {
@@ -112,7 +120,7 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
     sectionData.ignore();
     WidgetsBinding.instance.addObserver(this);
     if (widget.backend.preview) return;
-    channel = widget.backend.client
+    final agendaChannel = widget.backend.client
         .channel(
           'agenda:${widget.id}',
           opts: const RealtimeChannelConfig(private: true),
@@ -120,31 +128,31 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
         .onBroadcast(
           event: 'activity_changed',
           callback: (_) {
+            if (!mounted || channel == null) return;
             debounce?.cancel();
             debounce = Timer(const Duration(milliseconds: 150), () {
               if (mounted && tab == TripSection.agenda) unawaited(refresh());
             });
           },
-        )
-        .subscribe((status, error) {
-          if (!mounted) return;
-          if (status == RealtimeSubscribeStatus.subscribed) {
-            if (reconnecting) {
-              setState(() {
-                reconnecting = false;
-                connectivity = 'Conexión recuperada. Actualizando agenda…';
-              });
-            }
-            if (tab == TripSection.agenda) unawaited(refresh());
-          } else if (status == RealtimeSubscribeStatus.channelError ||
-              status == RealtimeSubscribeStatus.timedOut ||
-              status == RealtimeSubscribeStatus.closed) {
-            setState(() {
-              reconnecting = true;
-              connectivity = 'Agenda en directo desconectada. Puedes recargar manualmente.';
-            });
-          }
-        }, const Duration(seconds: 15));
+        );
+    channel = agendaChannel;
+    agendaChannel.subscribe(_onAgendaStatus, const Duration(seconds: 15));
+  }
+
+  void _onAgendaStatus(RealtimeSubscribeStatus status, Object? _) {
+    if (!mounted || channel == null) return;
+    switch (status) {
+      case RealtimeSubscribeStatus.subscribed:
+        if (agendaConnection == _AgendaConnection.disconnected) {
+          setState(() => agendaConnection = _AgendaConnection.refreshing);
+        }
+        if (tab == TripSection.agenda) unawaited(refresh());
+      case RealtimeSubscribeStatus.channelError:
+      case RealtimeSubscribeStatus.timedOut:
+      case RealtimeSubscribeStatus.closed:
+        debounce?.cancel();
+        setState(() => agendaConnection = _AgendaConnection.disconnected);
+    }
   }
 
   @override
@@ -157,6 +165,7 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
     debounce?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     final activeChannel = channel;
+    channel = null;
     if (activeChannel != null) {
       unawaited(widget.backend.client.removeChannel(activeChannel));
     }
@@ -202,10 +211,21 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
       overview = tripOverview;
       sectionData = request;
     });
+    var loaded = false;
     try {
       await request;
+      loaded = true;
     } catch (_) {
       /* AsyncPanel renders the error. */
+    }
+    if (mounted &&
+        selected == TripSection.agenda &&
+        identical(sectionData, request) &&
+        agendaConnection == _AgendaConnection.refreshing) {
+      setState(() => agendaConnection = _AgendaConnection.connected);
+      if (loaded) {
+        showMessage(context, 'Conexión recuperada. Agenda actualizada.');
+      }
     }
   }
 
@@ -379,6 +399,7 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
   Widget _buildSection(TripAccess access, {required bool wide}) {
     final colors = context.travelColors;
     final section = tab;
+    final notice = section == TripSection.agenda ? agendaNotice : null;
     return Material(
       color: colors.surfaceContainerLow,
       shape: RoundedRectangleBorder(
@@ -426,10 +447,10 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
               ],
             ),
           ),
-          if (tab == TripSection.agenda && connectivity != null)
+          if (notice != null)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-              child: Text(connectivity!),
+              child: Semantics(liveRegion: true, child: Text(notice)),
             ),
           Expanded(
             child: AsyncPanel(

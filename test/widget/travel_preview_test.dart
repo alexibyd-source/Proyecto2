@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:viaje_en_comun/core/services/backend.dart';
 import 'package:viaje_en_comun/core/widgets/common.dart'
     show LoadingPanel, panelTimeout;
@@ -153,6 +154,74 @@ void main() {
       await tester.pumpAndSettle();
     },
   );
+
+  testWidgets('La agenda confirma la última recarga tras reconectar', (
+    tester,
+  ) async {
+    final backend = _RealtimePreview();
+    await _pumpTrip(tester, backend);
+    final activities = await backend.activities('lisboa');
+    final channel = backend.client.agenda;
+    final refreshing = find.text('Conexión recuperada. Actualizando agenda…');
+    final updated = find.text('Conexión recuperada. Agenda actualizada.');
+
+    channel.status(RealtimeSubscribeStatus.channelError, null);
+    await tester.pump();
+    expect(find.textContaining('Agenda en directo desconectada'), findsOneWidget);
+
+    final interrupted = backend.holdNextAgendaLoad();
+    channel.status(RealtimeSubscribeStatus.subscribed, null);
+    await tester.pump();
+    expect(refreshing, findsOneWidget);
+
+    channel.status(RealtimeSubscribeStatus.channelError, null);
+    final latest = backend.holdNextAgendaLoad();
+    channel.status(RealtimeSubscribeStatus.subscribed, null);
+    await tester.pump();
+    interrupted.complete(activities);
+    await tester.pump();
+    expect(refreshing, findsOneWidget);
+    expect(updated, findsNothing);
+
+    latest.complete([
+      {...activities.first, 'title': 'Actividad actualizada durante el corte'},
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.text('Actividad actualizada durante el corte'), findsOneWidget);
+    expect(refreshing, findsNothing);
+    expect(updated, findsOneWidget);
+  });
+
+  testWidgets('Al volver a Agenda se puede reintentar una recarga fallida', (
+    tester,
+  ) async {
+    final backend = _RealtimePreview();
+    await _pumpTrip(tester, backend);
+    await tester.tapAt(tester.getCenter(find.bySemanticsLabel('Gastos')));
+    await tester.pumpAndSettle();
+
+    final channel = backend.client.agenda;
+    channel.status(RealtimeSubscribeStatus.timedOut, null);
+    final agendaLoad = backend.holdNextAgendaLoad();
+    channel.status(RealtimeSubscribeStatus.subscribed, null);
+    await tester.pump();
+    expect(backend.nextAgendaLoad, same(agendaLoad));
+
+    await tester.tapAt(tester.getCenter(find.bySemanticsLabel('Agenda')));
+    await tester.pump();
+    final refreshing = find.text('Conexión recuperada. Actualizando agenda…');
+    expect(refreshing, findsOneWidget);
+
+    agendaLoad.completeError(StateError('Falló la recarga'));
+    await tester.pumpAndSettle();
+    expect(refreshing, findsNothing);
+    expect(find.text('Conexión recuperada. Agenda actualizada.'), findsNothing);
+    expect(find.text('No se pudo cargar esta sección'), findsOneWidget);
+
+    await tester.tap(find.text('Reintentar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Visita a Belém'), findsOneWidget);
+  });
 
   testWidgets('La demo abre documentos, miembros, perfil y acceso', (
     tester,
@@ -305,5 +374,57 @@ class _SlowExpenses extends preview.LisboaPreview {
   Future<List<RowData>> expenses(String id) async {
     if (attempts++ == 0) await release.future;
     return super.expenses(id);
+  }
+}
+
+class _RealtimePreview extends preview.LisboaPreview {
+  @override
+  bool get preview => false;
+
+  @override
+  final _AgendaClient client = _AgendaClient();
+
+  Completer<List<RowData>>? nextAgendaLoad;
+
+  Completer<List<RowData>> holdNextAgendaLoad() =>
+      nextAgendaLoad = Completer<List<RowData>>();
+
+  @override
+  Future<List<RowData>> activities(String id) {
+    final pending = nextAgendaLoad;
+    nextAgendaLoad = null;
+    return pending?.future ?? super.activities(id);
+  }
+}
+
+class _AgendaClient extends Fake implements SupabaseClient {
+  final agenda = _AgendaChannel();
+
+  @override
+  RealtimeChannel channel(
+    String name, {
+    RealtimeChannelConfig opts = const RealtimeChannelConfig(),
+  }) => agenda;
+
+  @override
+  Future<String> removeChannel(RealtimeChannel channel) async => 'ok';
+}
+
+class _AgendaChannel extends Fake implements RealtimeChannel {
+  late void Function(RealtimeSubscribeStatus, Object?) status;
+
+  @override
+  RealtimeChannel onBroadcast({
+    required String event,
+    required void Function(Map<String, dynamic>) callback,
+  }) => this;
+
+  @override
+  RealtimeChannel subscribe([
+    void Function(RealtimeSubscribeStatus, Object?)? callback,
+    Duration? timeout,
+  ]) {
+    status = callback!;
+    return this;
   }
 }

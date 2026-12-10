@@ -8,7 +8,8 @@ import 'package:viaje_en_comun/features/trips/presentation/trip_screen.dart';
 
 class _InvitationBackend extends Backend {
   @override
-  Future<String> rpc(String name, RowData parameters) async => '046059';
+  Future<String> rpc(String name, RowData parameters) async =>
+      '04605-9FADE-C8052-124DD';
 }
 
 void main() {
@@ -66,12 +67,12 @@ void main() {
 
     final dialog = find.byType(AlertDialog);
     final code = find.byType(SelectableText);
-    expect(tester.widget<SelectableText>(code).data, '046059');
+    expect(tester.widget<SelectableText>(code).data, '04605-9FADE-C8052-124DD');
     expect(tester.widget<SelectableText>(code).textAlign, TextAlign.center);
     expect(tester.getCenter(code).dx, closeTo(tester.getCenter(dialog).dx, 1));
     await tester.tap(find.text('Copiar código'));
     await tester.pumpAndSettle();
-    expect(copied, '046059');
+    expect(copied, '04605-9FADE-C8052-124DD');
     expect(find.text('Código copiado'), findsOneWidget);
     expect(dialog, findsOneWidget);
   });

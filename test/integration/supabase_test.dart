@@ -74,12 +74,21 @@ void main() {
         });
     Future<String?> accept(SupabaseClient client, String code) =>
         client.rpc<String?>('accept_invitation', params: {'p_code': code});
+    Matcher invitationError(String message) => isA<PostgrestException>()
+        .having((error) => error.message, 'message', message);
+
     final anaCode = await invite('ana', 'editor');
-    expect(anaCode, matches(RegExp(r'^[0-9]{6}$')));
-    expect(await accept(marcos, anaCode), isNull);
+    expect(anaCode, matches(RegExp(r'^[0-9A-F]{5}(-[0-9A-F]{5}){3}$')));
+    await expectLater(
+        accept(marcos, '00000-00000-00000-00000'),
+        throwsA(invitationError('Código de invitación inválido.')));
+    await expectLater(accept(marcos, anaCode),
+        throwsA(invitationError('La invitación pertenece a otra cuenta.')));
     expect(
-        await Future.wait(
-            [accept(ana, anaCode), accept(anaOtherDevice, anaCode)]),
+        await Future.wait([
+          accept(ana, anaCode),
+          accept(anaOtherDevice, anaCode.replaceAll('-', '').toLowerCase()),
+        ]),
         [trip, trip]);
     expect(
         await lucia
@@ -88,6 +97,17 @@ void main() {
             .eq('trip_id', trip)
             .eq('user_id', anaId),
         hasLength(1));
+    final revokedCode = await invite('visitante', 'reader');
+    final revokedInvite = await lucia
+        .from('trip_invitations')
+        .select('id')
+        .eq('trip_id', trip)
+        .eq('email', 'visitante@example.com')
+        .single();
+    await lucia.rpc<void>('revoke_invitation',
+        params: {'p_trip': trip, 'p_id': revokedInvite['id']});
+    await expectLater(accept(outsider, revokedCode),
+        throwsA(invitationError('La invitación ha sido revocada.')));
     await accept(marcos, await invite('marcos', 'reader'));
     expect(
         await marcos.from('trips').select('cover_path').eq('id', trip).single(),

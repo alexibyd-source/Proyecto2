@@ -158,7 +158,7 @@ class _TripsScreenState extends State<TripsScreen> {
         }) as String?;
         if (id == null) {
           throw const PostgrestException(
-            message: 'Comprueba el código y el correo de tu cuenta. Si has hecho varios intentos, espera 15 minutos.',
+            message: 'Comprueba el código de seis dígitos y el correo de tu cuenta. Si has hecho varios intentos, espera 15 minutos.',
           );
         }
       },
