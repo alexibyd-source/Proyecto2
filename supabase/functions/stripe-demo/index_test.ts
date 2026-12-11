@@ -54,6 +54,11 @@ Deno.test("Stripe demo is sandbox-only and scoped to the signed-in user", async 
     expect((await call(create)).status === 200, "Checkout can be retried");
     const first = requests[0];
     expect(
+      new URLSearchParams(first.body).get("allowed_payment_method_types[0]") ===
+        "card",
+      "Checkout must use the current card-only parameter",
+    );
+    expect(
       new URLSearchParams(first.body).get(
         "line_items[0][price_data][unit_amount]",
       ) === "100",

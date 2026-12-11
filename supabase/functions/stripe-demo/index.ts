@@ -67,7 +67,7 @@ export async function handleStripeDemo(request: Request) {
         headers: stripeHeaders,
         body: new URLSearchParams({
           mode: "payment",
-          "payment_method_types[0]": "card",
+          "allowed_payment_method_types[0]": "card",
           "line_items[0][price_data][currency]": "eur",
           "line_items[0][price_data][unit_amount]": "100",
           "line_items[0][price_data][product_data][name]":
@@ -85,7 +85,17 @@ export async function handleStripeDemo(request: Request) {
       if (response.status === 404) return reply({ error: "not_found" }, 404);
     }
 
-    if (!response.ok) return reply({ error: "stripe_unavailable" }, 502);
+    if (!response.ok) {
+      const failure = await response.json().catch(() => null);
+      const code = failure?.error?.code ?? failure?.error?.type;
+      return reply({
+        error: "stripe_unavailable",
+        providerStatus: response.status,
+        ...(typeof code === "string" && /^[a-z_]{1,60}$/.test(code)
+          ? { providerCode: code }
+          : {}),
+      }, 502);
+    }
     const session = await response.json();
     if (session.livemode !== false || session.metadata?.demo_user !== id) {
       return reply({ error: "not_found" }, 404);

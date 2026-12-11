@@ -22,6 +22,7 @@ ios/Pods/
 .env
 .env.*
 supabase/.env
+supabase/.temp/
 supabase/functions/**/.env
 
 # OS
