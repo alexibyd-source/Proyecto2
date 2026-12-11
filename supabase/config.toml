@@ -1,0 +1,5 @@
+project_id = "viajetogether"
+
+[functions.stripe-demo]
+# The function validates the user's token against Supabase Auth.
+verify_jwt = false

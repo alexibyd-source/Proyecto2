@@ -33,12 +33,16 @@ jobs:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_KEY: ${{ vars.SUPABASE_KEY }}
+          STRIPE_DEMO_ENABLED: ${{ vars.STRIPE_DEMO_ENABLED }}
         run: |
           build_args=(--release --no-pub --base-href "${BASE_PATH%/}/")
           if [[ -z "$SUPABASE_URL" && -z "$SUPABASE_KEY" ]]; then
             build_args+=(--target tool/preview.dart)
           elif [[ -n "$SUPABASE_URL" && "$SUPABASE_KEY" == sb_publishable_* ]]; then
             build_args+=(--dart-define="SUPABASE_URL=$SUPABASE_URL" --dart-define="SUPABASE_KEY=$SUPABASE_KEY")
+            if [[ "$STRIPE_DEMO_ENABLED" == true ]]; then
+              build_args+=(--dart-define=STRIPE_DEMO_ENABLED=true)
+            fi
           else
             echo "::error::Configura SUPABASE_URL y una clave publicable de Supabase en SUPABASE_KEY."
             exit 1

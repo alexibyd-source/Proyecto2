@@ -1,0 +1,106 @@
+const headers = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Cache-Control": "no-store",
+};
+
+function reply(body: object, status = 200) {
+  return Response.json(body, { status, headers });
+}
+
+export async function handleStripeDemo(request: Request) {
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers });
+  }
+  if (request.method !== "POST") return reply({ error: "method" }, 405);
+
+  const stripeKey = Deno.env.get("STRIPE_DEMO_SECRET_KEY") ?? "";
+  const returnUrl = Deno.env.get("STRIPE_DEMO_RETURN_URL") ?? "";
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const supabaseKey = Deno.env.get("SUPABASE_ANON_KEY");
+  if (
+    !/^(sk|rk)_test_/.test(stripeKey) || !returnUrl.startsWith("https://") ||
+    !supabaseUrl || !supabaseKey
+  ) {
+    return reply({ error: "demo_unavailable" }, 503);
+  }
+  const authorization = request.headers.get("authorization");
+  if (!authorization?.startsWith("Bearer ")) {
+    return reply({ error: "sign_in" }, 401);
+  }
+
+  const body = await request.json().catch(() => null);
+  const create = body?.action === "create";
+  const check = body?.action === "status";
+  if (
+    !(create && typeof body.requestId === "string" &&
+      /^[0-9a-f]{32}$/.test(body.requestId)) &&
+    !(check && typeof body.sessionId === "string" &&
+      /^cs_test_[a-zA-Z0-9]+$/.test(body.sessionId))
+  ) {
+    return reply({ error: "invalid_request" }, 400);
+  }
+
+  try {
+    const auth = await fetch(`${supabaseUrl}/auth/v1/user`, {
+      headers: { authorization, apikey: supabaseKey },
+    });
+    if (!auth.ok) {
+      return reply({ error: "sign_in" }, auth.status >= 500 ? 503 : 401);
+    }
+    const { id } = await auth.json();
+    if (typeof id !== "string" || !id) return reply({ error: "sign_in" }, 401);
+
+    const stripeHeaders = new Headers({ Authorization: `Bearer ${stripeKey}` });
+    const endpoint = "https://api.stripe.com/v1/checkout/sessions";
+    let response: Response;
+    if (create) {
+      stripeHeaders.set(
+        "Idempotency-Key",
+        `viajetogether-demo:${id}:${body.requestId}`,
+      );
+      stripeHeaders.set("Content-Type", "application/x-www-form-urlencoded");
+      response = await fetch(endpoint, {
+        method: "POST",
+        headers: stripeHeaders,
+        body: new URLSearchParams({
+          mode: "payment",
+          "payment_method_types[0]": "card",
+          "line_items[0][price_data][currency]": "eur",
+          "line_items[0][price_data][unit_amount]": "100",
+          "line_items[0][price_data][product_data][name]":
+            "ViajeTogether · demostración académica",
+          "line_items[0][quantity]": "1",
+          success_url: returnUrl,
+          cancel_url: returnUrl,
+          "metadata[demo_user]": id,
+        }),
+      });
+    } else {
+      response = await fetch(`${endpoint}/${body.sessionId}`, {
+        headers: stripeHeaders,
+      });
+      if (response.status === 404) return reply({ error: "not_found" }, 404);
+    }
+
+    if (!response.ok) return reply({ error: "stripe_unavailable" }, 502);
+    const session = await response.json();
+    if (session.livemode !== false || session.metadata?.demo_user !== id) {
+      return reply({ error: "not_found" }, 404);
+    }
+    if (create) return reply({ id: session.id, url: session.url });
+    return reply({
+      status: session.payment_status === "paid"
+        ? "paid"
+        : session.status === "expired"
+        ? "expired"
+        : "pending",
+    });
+  } catch {
+    return reply({ error: "stripe_unavailable" }, 502);
+  }
+}
+
+if (import.meta.main) Deno.serve(handleStripeDemo);

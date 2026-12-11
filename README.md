@@ -83,6 +83,8 @@ Si tu proyecto de Supabase ya está en uso, aplica las migraciones pendientes en
 
 ## Liquidación de deudas
 
+Para mostrar un pago ficticio con Stripe Checkout, sigue la [guía de la demo académica](docs/Stripe%20-%20Demo%20acad%C3%A9mica.md).
+
 En **Gastos → Ver balance → Quién paga a quién**, cada persona puede registrar un pago total o parcial de su deuda. El destinatario confirma que ha recibido el dinero. El saldo pendiente baja solo tras la confirmación. El historial conserva los pagos confirmados, rechazados y cancelados. Cualquier miembro, incluido un lector, puede intervenir como pagador o destinatario de sus propios pagos.
 
 En un proyecto que ya estaba en uso, aplica [la migración de liquidación](supabase/migrations/202612030001_trip_settlements.sql) antes de publicar la nueva versión de la web. Supabase serializa las confirmaciones con el mismo bloqueo del viaje que usan las escrituras de gastos y vuelve a calcular cuánto se debe en el momento de confirmar. Si el primer pago deja un saldo insuficiente, el segundo sigue pendiente y el destinatario puede rechazarlo.
