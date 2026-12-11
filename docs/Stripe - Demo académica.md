@@ -7,7 +7,7 @@ En **Gastos → Ver balance**, el icono de tarjeta abre un Checkout alojado por 
 1. Abre o crea un [sandbox de Stripe](https://dashboard.stripe.com/sandboxes).
 2. En Supabase, abre **Edge Functions → Secrets**. Configura `STRIPE_DEMO_SECRET_KEY` con la clave secreta del sandbox (`sk_test_` o una clave restringida `rk_test_` con permisos de lectura y escritura de Checkout Sessions). Configura `STRIPE_DEMO_RETURN_URL` con la URL HTTPS de la app, por ejemplo `https://alexibyd-source.github.io/Proyecto2/`. Guarda la clave solo en los [secretos de Edge Functions](https://supabase.com/docs/guides/functions/secrets).
 3. Desde la carpeta Flutter que contiene `supabase/config.toml`, despliega la función con `supabase functions deploy stripe-demo --project-ref TU_PROYECTO`. La función comprueba el token de Supabase Auth y acepta únicamente claves de prueba. Checkout se abre en el navegador, así que Flutter no requiere una clave de Stripe.
-4. Para habilitar la demo en GitHub Pages, crea la variable de repositorio `STRIPE_DEMO_ENABLED` con valor `true` y ejecuta el workflow **Publicar en GitHub Pages**. Para probarla desde la carpeta Flutter de la entrega, ejecuta:
+4. Ejecuta el workflow **Publicar en GitHub Pages** tras desplegar la función. La web conectada a Supabase incluye la demo por defecto. Usa la variable de repositorio `STRIPE_DEMO_ENABLED` con valor `false` para ocultarla en un despliegue. Para probarla desde la carpeta Flutter de la entrega, ejecuta:
 
 ```powershell
 flutter run -d chrome --dart-define-from-file=../.env --dart-define=STRIPE_DEMO_ENABLED=true

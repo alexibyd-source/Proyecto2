@@ -33,7 +33,7 @@ jobs:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_KEY: ${{ vars.SUPABASE_KEY }}
-          STRIPE_DEMO_ENABLED: ${{ vars.STRIPE_DEMO_ENABLED }}
+          STRIPE_DEMO_ENABLED: ${{ vars.STRIPE_DEMO_ENABLED || 'true' }}
         run: |
           build_args=(--release --no-pub --base-href "${BASE_PATH%/}/")
           if [[ -z "$SUPABASE_URL" && -z "$SUPABASE_KEY" ]]; then
