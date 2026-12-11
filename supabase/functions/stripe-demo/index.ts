@@ -32,7 +32,8 @@ export async function handleStripeDemo(request: Request) {
   }
 
   const body = await request.json().catch(() => null);
-  const create = body?.action === "create";
+  const embedded = body?.action === "create_embedded";
+  const create = body?.action === "create" || embedded;
   const check = body?.action === "status";
   if (
     !(create && typeof body.requestId === "string" &&
@@ -52,6 +53,10 @@ export async function handleStripeDemo(request: Request) {
     }
     const { id } = await auth.json();
     if (typeof id !== "string" || !id) return reply({ error: "sign_in" }, 401);
+    const publishableKey = Deno.env.get("STRIPE_DEMO_PUBLISHABLE_KEY") ?? "";
+    if (embedded && !/^pk_test_[a-zA-Z0-9_-]+$/.test(publishableKey)) {
+      return reply({ error: "embedded_unavailable" }, 503);
+    }
 
     const stripeHeaders = new Headers({ Authorization: `Bearer ${stripeKey}` });
     const endpoint = "https://api.stripe.com/v1/checkout/sessions";
@@ -59,7 +64,9 @@ export async function handleStripeDemo(request: Request) {
     if (create) {
       stripeHeaders.set(
         "Idempotency-Key",
-        `viajetogether-demo:${id}:${body.requestId}`,
+        embedded
+          ? `viajetogether-demo:embedded:${id}:${body.requestId}`
+          : `viajetogether-demo:${id}:${body.requestId}`,
       );
       stripeHeaders.set("Content-Type", "application/x-www-form-urlencoded");
       response = await fetch(endpoint, {
@@ -73,8 +80,9 @@ export async function handleStripeDemo(request: Request) {
           "line_items[0][price_data][product_data][name]":
             "ViajeTogether · demostración académica",
           "line_items[0][quantity]": "1",
-          success_url: returnUrl,
-          cancel_url: returnUrl,
+          ...(embedded
+            ? { ui_mode: "embedded_page", redirect_on_completion: "never" }
+            : { success_url: returnUrl, cancel_url: returnUrl }),
           "metadata[demo_user]": id,
         }),
       });
@@ -99,6 +107,13 @@ export async function handleStripeDemo(request: Request) {
     const session = await response.json();
     if (session.livemode !== false || session.metadata?.demo_user !== id) {
       return reply({ error: "not_found" }, 404);
+    }
+    if (embedded) {
+      return reply({
+        id: session.id,
+        clientSecret: session.client_secret,
+        publishableKey,
+      });
     }
     if (create) return reply({ id: session.id, url: session.url });
     return reply({

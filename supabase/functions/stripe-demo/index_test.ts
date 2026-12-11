@@ -3,6 +3,7 @@ import { handleStripeDemo } from "./index.ts";
 Deno.test("Stripe demo is sandbox-only and scoped to the signed-in user", async () => {
   const config = {
     STRIPE_DEMO_SECRET_KEY: "sk_test_example",
+    STRIPE_DEMO_PUBLISHABLE_KEY: "pk_test_example",
     STRIPE_DEMO_RETURN_URL: "https://example.com/",
     SUPABASE_URL: "https://example.supabase.co",
     SUPABASE_ANON_KEY: "example",
@@ -39,6 +40,7 @@ Deno.test("Stripe demo is sandbox-only and scoped to the signed-in user", async 
       return Response.json({
         id: "cs_test_example",
         url: "https://checkout.stripe.com/example",
+        client_secret: "test-client-secret",
         livemode: false,
         payment_status: "paid",
         metadata: { demo_user: "user-a" },
@@ -72,6 +74,32 @@ Deno.test("Stripe demo is sandbox-only and scoped to the signed-in user", async 
     expect(
       requests[1].request.headers.get("Idempotency-Key") === idempotencyKey,
       "Retry must reuse the key",
+    );
+    const embedded = { ...create, action: "create_embedded" };
+    Deno.env.delete("STRIPE_DEMO_PUBLISHABLE_KEY");
+    expect(
+      (await call(embedded)).status === 503,
+      "Embedded Checkout requires a test publishable key",
+    );
+    Deno.env.set(
+      "STRIPE_DEMO_PUBLISHABLE_KEY",
+      config.STRIPE_DEMO_PUBLISHABLE_KEY,
+    );
+    const embeddedResult = await (await call(embedded)).json();
+    expect(
+      embeddedResult.clientSecret === "test-client-secret",
+      "Embedded Checkout gets a session secret",
+    );
+    expect(
+      embeddedResult.publishableKey === "pk_test_example",
+      "Embedded Checkout gets only the public key",
+    );
+    const embeddedParams = new URLSearchParams(requests.at(-1)?.body);
+    expect(
+      embeddedParams.get("ui_mode") === "embedded_page" &&
+        embeddedParams.get("redirect_on_completion") === "never" &&
+        !embeddedParams.has("success_url"),
+      "Embedded Checkout must complete in the balance",
     );
     expect(
       (await call(status, "user-b")).status === 404,

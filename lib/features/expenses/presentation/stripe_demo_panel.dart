@@ -1,27 +1,38 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/services/backend.dart';
 import '../../../core/widgets/common.dart';
+import 'stripe_checkout_stub.dart'
+    if (dart.library.js_interop) 'stripe_checkout_web.dart';
 
 const stripeDemoEnabled = bool.fromEnvironment('STRIPE_DEMO_ENABLED');
 
-class StripeDemoScreen extends StatefulWidget {
-  const StripeDemoScreen({super.key, required this.backend});
+class StripeDemoPanel extends StatefulWidget {
+  const StripeDemoPanel({super.key, required this.backend});
 
   final Backend backend;
 
   @override
-  State<StripeDemoScreen> createState() => _StripeDemoScreenState();
+  State<StripeDemoPanel> createState() => _StripeDemoPanelState();
 }
 
-class _StripeDemoScreenState extends State<StripeDemoScreen> {
+class _StripeDemoPanelState extends State<StripeDemoPanel>
+    with AutomaticKeepAliveClientMixin<StripeDemoPanel> {
   var requestId = newOperationId();
   String? sessionId;
   Uri? checkoutUrl;
+  String? publishableKey;
+  String? clientSecret;
   String? message;
   bool busy = false;
   bool finished = false;
+
+  @override
+  bool get wantKeepAlive => true;
 
   Future<void> runRequest() async {
     if (busy) return;
@@ -34,12 +45,27 @@ class _StripeDemoScreenState extends State<StripeDemoScreen> {
       final response = await widget.backend.client.functions.invoke(
         'stripe-demo',
         body: id == null
-            ? {'action': 'create', 'requestId': requestId}
+            ? {
+                'action': kIsWeb ? 'create_embedded' : 'create',
+                'requestId': requestId,
+              }
             : {'action': 'status', 'sessionId': id},
       );
       final data = response.data as Map<String, dynamic>;
       if (!mounted) return;
-      if (id == null) {
+      if (id == null && kIsWeb) {
+        final key = data['publishableKey'] as String;
+        final secret = data['clientSecret'] as String;
+        final session = data['id'] as String;
+        if (!key.startsWith('pk_test_') || !session.startsWith('cs_test_')) {
+          throw const FormatException('Sesión de prueba inválida');
+        }
+        setState(() {
+          publishableKey = key;
+          clientSecret = secret;
+          sessionId = session;
+        });
+      } else if (id == null) {
         final url = Uri.parse(data['url'] as String);
         if (url.scheme != 'https' || url.host != 'checkout.stripe.com') {
           throw const FormatException('URL de Checkout inválida');
@@ -82,15 +108,15 @@ class _StripeDemoScreenState extends State<StripeDemoScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: const Masthead(back: true),
-    body: Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520),
-        child: ListView(
-          padding: const EdgeInsets.all(24),
+  Widget build(BuildContext context) {
+    super.build(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Demo de Stripe', style: display(36)),
+            Text('Demo de Stripe', style: display(27)),
             const SizedBox(height: 12),
             const Text(
               'Pago ficticio de 1,00 €. El saldo del viaje sigue gestionándose en la liquidación.',
@@ -112,12 +138,22 @@ class _StripeDemoScreenState extends State<StripeDemoScreen> {
                   requestId = newOperationId();
                   sessionId = null;
                   checkoutUrl = null;
+                  publishableKey = null;
+                  clientSecret = null;
                   finished = false;
                   message = null;
                 }),
                 child: const Text('Nueva prueba'),
               )
             else ...[
+              if (clientSecret != null) ...[
+                stripeCheckout(
+                  publishableKey: publishableKey!,
+                  clientSecret: clientSecret!,
+                  onComplete: () => unawaited(runRequest()),
+                ),
+                const SizedBox(height: 8),
+              ],
               if (checkoutUrl != null) ...[
                 JournalButton(
                   onPressed: busy ? null : openCheckout,
@@ -137,6 +173,6 @@ class _StripeDemoScreenState extends State<StripeDemoScreen> {
           ],
         ),
       ),
-    ),
-  );
+    );
+  }
 }

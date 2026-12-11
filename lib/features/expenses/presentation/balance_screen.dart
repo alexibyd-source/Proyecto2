@@ -8,7 +8,7 @@ import '../../../core/services/backend.dart';
 import '../../../core/widgets/common.dart';
 import '../../trips/presentation/trip_screen.dart';
 import '../domain/money.dart';
-import 'stripe_demo_screen.dart';
+import 'stripe_demo_panel.dart';
 
 typedef _Settlement = ({
   bool archived,
@@ -340,16 +340,6 @@ class _BalanceScreenState extends State<BalanceScreen>
     appBar: Masthead(
       back: true,
       actions: [
-        if (stripeDemoEnabled && !access.backend.preview)
-          JournalIcon(
-            icon: const Icon(Icons.credit_card),
-            tooltip: 'Demo de Stripe',
-            onPressed: () => Navigator.of(context).push<void>(
-              MaterialPageRoute(
-                builder: (_) => StripeDemoScreen(backend: access.backend),
-              ),
-            ),
-          ),
         JournalIcon(
           icon: const Icon(Icons.refresh),
           tooltip: 'Recargar balance',
@@ -447,6 +437,10 @@ class _BalanceScreenState extends State<BalanceScreen>
                         ),
                       ),
                     const SizedBox(height: 20),
+                    if (stripeDemoEnabled && !access.backend.preview) ...[
+                      StripeDemoPanel(backend: access.backend),
+                      const SizedBox(height: 20),
+                    ],
                     Text('Historial de pagos', style: display(27)),
                     if (data.payments.isEmpty)
                       const JournalRow(
