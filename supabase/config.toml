@@ -3,3 +3,7 @@ project_id = "viajetogether"
 [functions.stripe-demo]
 # The function validates the user's token against Supabase Auth.
 verify_jwt = false
+
+[functions.admin-accounts]
+# The administrative RPC verifies the user's token and live session.
+verify_jwt = false

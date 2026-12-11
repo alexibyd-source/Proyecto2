@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 import '../../../core/services/backend.dart';
 import '../../../core/widgets/common.dart';
+import '../../admin/presentation/admin_screen.dart';
 import '../../auth/presentation/profile_screen.dart';
 import 'trip_cover.dart';
 import 'trip_screen.dart';
@@ -92,7 +93,10 @@ Future<bool> editTrip(
         }
       }
       if (existing == null) {
-        await backend.rpc('create_trip_with_cover', {...fields, 'p_cover': path});
+        await backend.rpc('create_trip_with_cover', {
+          ...fields,
+          'p_cover': path,
+        });
       } else {
         final previousPath = await backend.rpc('update_trip_with_cover', {
           'p_id': existing['id'],
@@ -127,6 +131,17 @@ class TripsScreen extends StatefulWidget {
 }
 
 class _TripsScreenState extends State<TripsScreen> {
+  late final _adminAccess = _hasAdminAccess();
+
+  Future<bool> _hasAdminAccess() async {
+    if (widget.backend.preview) return false;
+    try {
+      return await widget.backend.rpc('is_superadmin', {}) == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   late Future<List<RowData>> data = widget.backend.trips().timeout(
     panelTimeout,
   );
@@ -434,29 +449,46 @@ class _TripsScreenState extends State<TripsScreen> {
       actions: [
         if (widget.backend.preview)
           const Text('Vista previa', style: smallLabel),
-        TravelPopupMenuButton<String>(
-          enabled: !signingOut,
-          tooltip: 'Mi cuenta',
-          icon: const Icon(Icons.account_circle_outlined),
-          onSelected: (value) {
-            if (value == 'perfil') {
-              profile();
-            } else if (widget.backend.preview) {
-              widget.openPreviewAuth?.call(context);
-            } else {
-              signOut();
-            }
-          },
-          itemBuilder: (_) => [
-            const PopupMenuItem(value: 'perfil', child: Text('Mi perfil')),
-            if (widget.openPreviewAuth != null)
-              const PopupMenuItem(
-                value: 'acceso',
-                child: Text('Demo de acceso'),
-              )
-            else if (!widget.backend.preview)
-              const PopupMenuItem(value: 'salir', child: Text('Cerrar sesión')),
-          ],
+        FutureBuilder<bool>(
+          future: _adminAccess,
+          builder: (context, admin) => TravelPopupMenuButton<String>(
+            enabled: !signingOut,
+            tooltip: 'Mi cuenta',
+            icon: const Icon(Icons.account_circle_outlined),
+            onSelected: (value) {
+              if (value == 'perfil') {
+                profile();
+              } else if (value == 'admin') {
+                Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => AdminScreen(backend: widget.backend),
+                  ),
+                );
+              } else if (widget.backend.preview) {
+                widget.openPreviewAuth?.call(context);
+              } else {
+                signOut();
+              }
+            },
+            itemBuilder: (_) => [
+              const PopupMenuItem(value: 'perfil', child: Text('Mi perfil')),
+              if (admin.data == true)
+                const PopupMenuItem(
+                  value: 'admin',
+                  child: Text('Administración'),
+                ),
+              if (widget.openPreviewAuth != null)
+                const PopupMenuItem(
+                  value: 'acceso',
+                  child: Text('Demo de acceso'),
+                )
+              else if (!widget.backend.preview)
+                const PopupMenuItem(
+                  value: 'salir',
+                  child: Text('Cerrar sesión'),
+                ),
+            ],
+          ),
         ),
       ],
     ),

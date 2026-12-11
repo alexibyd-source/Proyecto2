@@ -66,6 +66,8 @@ Ejecuta [el seed](supabase/seed/lisboa.sql) en el SQL Editor. El ejemplo precarg
 
 ## Modelo y permisos
 
+La [guía de la consola de administración](docs/Consola%20de%20administraci%C3%B3n.md) explica cómo habilitar el acceso de superadmin y probarlo.
+
 - `profiles` enlaza con Auth. Un usuario puede actualizar su nombre y consultar los perfiles de compañeros del mismo viaje.
 - `trips` tiene miembros, invitaciones, actividades, gastos y documentos. `trip_members` identifica al usuario y su rol con una clave compuesta. Las actividades, gastos y documentos referencian a ese miembro para conservar la autoría.
 - `expense_splits` referencia al gasto y a un miembro del mismo viaje. El pagador también debe ser miembro. Los repartos mantienen su orden y se guardan en céntimos enteros. Los lectores pueden aparecer en los repartos.
