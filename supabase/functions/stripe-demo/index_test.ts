@@ -26,6 +26,9 @@ Deno.test("Stripe demo is sandbox-only and scoped to the signed-in user", async 
     if (!condition) throw new Error(message);
   };
   const requests: { request: Request; body: string }[] = [];
+  const tripId = "11111111-1111-4111-8111-111111111111";
+  const recipientId = "22222222-2222-4222-8222-222222222222";
+  let archived = false;
   try {
     for (const [key, value] of Object.entries(config)) Deno.env.set(key, value);
     globalThis.fetch = async (input, init) => {
@@ -35,6 +38,25 @@ Deno.test("Stripe demo is sandbox-only and scoped to the signed-in user", async 
         return token === "Bearer invalid"
           ? Response.json({}, { status: 401 })
           : Response.json({ id: token?.slice(7) });
+      }
+      if (request.url.endsWith("/rest/v1/rpc/trip_settlement")) {
+        expect(
+          request.headers.get("authorization")?.startsWith("Bearer user-") ===
+            true,
+          "Balance lookup uses user permissions",
+        );
+        expect(
+          (await request.json()).p_trip === tripId,
+          "Use the requested trip",
+        );
+        return Response.json({
+          archived,
+          proposals: [{
+            payer_id: "user-a",
+            recipient_id: recipientId,
+            amount_cents: 10000,
+          }],
+        });
       }
       requests.push({ request, body: await request.text() });
       return Response.json({
@@ -101,6 +123,31 @@ Deno.test("Stripe demo is sandbox-only and scoped to the signed-in user", async 
         !embeddedParams.has("success_url"),
       "Embedded Checkout must complete in the balance",
     );
+    const debt = {
+      ...create,
+      action: "create_embedded_debt",
+      tripId,
+      recipientId,
+    };
+    const debtResponse = await call(debt);
+    expect(
+      debtResponse.ok && (await debtResponse.json()).amountCents === 10000,
+      "Use the €100 debt from the balance",
+    );
+    const checkout = requests.at(-1)!;
+    expect(
+      new URLSearchParams(checkout.body).get(
+        "line_items[0][price_data][unit_amount]",
+      ) === "10000",
+      "Ignore a client-selected amount",
+    );
+    expect(
+      (await call(debt, "user-b")).status === 409,
+      "Reject another traveler's debt",
+    );
+    archived = true;
+    expect((await call(debt)).status === 409, "Reject an archived trip");
+    expect(requests.at(-1) === checkout, "Rejected debts never reach Stripe");
     expect(
       (await call(status, "user-b")).status === 404,
       "Status must be private",

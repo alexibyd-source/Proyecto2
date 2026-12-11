@@ -32,12 +32,19 @@ export async function handleStripeDemo(request: Request) {
   }
 
   const body = await request.json().catch(() => null);
-  const embedded = body?.action === "create_embedded";
-  const create = body?.action === "create" || embedded;
+  const debt = body?.action === "create_debt" ||
+    body?.action === "create_embedded_debt";
+  const embedded = body?.action === "create_embedded" ||
+    body?.action === "create_embedded_debt";
+  const create = body?.action === "create" || embedded || debt;
   const check = body?.action === "status";
+  const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
   if (
     !(create && typeof body.requestId === "string" &&
-      /^[0-9a-f]{32}$/.test(body.requestId)) &&
+      /^[0-9a-f]{32}$/.test(body.requestId) &&
+      (!debt || (typeof body.tripId === "string" && uuid.test(body.tripId) &&
+        typeof body.recipientId === "string" &&
+        uuid.test(body.recipientId)))) &&
     !(check && typeof body.sessionId === "string" &&
       /^cs_test_[a-zA-Z0-9]+$/.test(body.sessionId))
   ) {
@@ -58,15 +65,53 @@ export async function handleStripeDemo(request: Request) {
       return reply({ error: "embedded_unavailable" }, 503);
     }
 
+    let amount = 100;
+    if (debt) {
+      // The same plan drives the balance and enforces membership under this token.
+      const balance = await fetch(
+        `${supabaseUrl}/rest/v1/rpc/trip_settlement`,
+        {
+          method: "POST",
+          headers: {
+            authorization,
+            apikey: supabaseKey,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ p_trip: body.tripId }),
+        },
+      );
+      if (!balance.ok) {
+        return reply(
+          { error: "balance_unavailable" },
+          balance.status >= 500 ? 503 : 403,
+        );
+      }
+      const plan = await balance.json();
+      const proposal = plan.proposals?.find((row: Record<string, unknown>) =>
+        row.payer_id === id && row.recipient_id === body.recipientId
+      );
+      if (plan.archived || !proposal || !(proposal.amount_cents > 0)) {
+        return reply({ error: "debt_unavailable" }, 409);
+      }
+      amount = proposal.amount_cents;
+      if (!Number.isSafeInteger(amount) || amount < 50 || amount > 999999999) {
+        return reply({ error: "amount_unsupported" }, 422);
+      }
+    }
+
     const stripeHeaders = new Headers({ Authorization: `Bearer ${stripeKey}` });
     const endpoint = "https://api.stripe.com/v1/checkout/sessions";
     let response: Response;
     if (create) {
+      const modePrefix = embedded
+        ? "viajetogether-demo:embedded"
+        : "viajetogether-demo";
+      const debtSuffix = debt
+        ? `:${body.tripId}:${body.recipientId}:${amount}`
+        : "";
       stripeHeaders.set(
         "Idempotency-Key",
-        embedded
-          ? `viajetogether-demo:embedded:${id}:${body.requestId}`
-          : `viajetogether-demo:${id}:${body.requestId}`,
+        `${modePrefix}:${id}:${body.requestId}${debtSuffix}`,
       );
       stripeHeaders.set("Content-Type", "application/x-www-form-urlencoded");
       response = await fetch(endpoint, {
@@ -76,10 +121,11 @@ export async function handleStripeDemo(request: Request) {
           mode: "payment",
           "allowed_payment_method_types[0]": "card",
           "line_items[0][price_data][currency]": "eur",
-          "line_items[0][price_data][unit_amount]": "100",
+          "line_items[0][price_data][unit_amount]": String(amount),
           "line_items[0][price_data][product_data][name]":
             "ViajeTogether · demostración académica",
           "line_items[0][quantity]": "1",
+          ...(debt ? { "adaptive_pricing[enabled]": "false" } : {}),
           ...(embedded
             ? { ui_mode: "embedded_page", redirect_on_completion: "never" }
             : { success_url: returnUrl, cancel_url: returnUrl }),
@@ -113,9 +159,12 @@ export async function handleStripeDemo(request: Request) {
         id: session.id,
         clientSecret: session.client_secret,
         publishableKey,
+        amountCents: amount,
       });
     }
-    if (create) return reply({ id: session.id, url: session.url });
+    if (create) {
+      return reply({ id: session.id, url: session.url, amountCents: amount });
+    }
     return reply({
       status: session.payment_status === "paid"
         ? "paid"

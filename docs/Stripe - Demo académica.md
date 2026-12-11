@@ -1,6 +1,6 @@
 # Demo académica de Stripe
 
-En **Gastos → Ver balance**, la sección **Demo de Stripe** permite hacer un pago ficticio de **1,00 €**. En la web, el formulario de Stripe aparece dentro del balance. En la app móvil, se abre Checkout en el navegador. La demo consulta el estado de la sesión y nunca altera las deudas del viaje.
+En **Gastos → Ver balance → Quién paga a quién**, la persona que debe dinero puede pulsar **Pagar … con Stripe (prueba)**. Supabase calcula el importe pendiente para el destinatario seleccionado. En la web, el formulario aparece en la misma tarjeta del balance. En la app móvil se abre Checkout en el navegador. El pago es ficticio y no altera las deudas.
 
 ## Preparación
 
@@ -16,8 +16,8 @@ flutter run -d chrome --dart-define-from-file=../.env --dart-define=STRIPE_DEMO_
 ## Comprobación
 
 1. Inicia sesión en ViajeTogether y abre el balance de un viaje.
-2. En **Demo de Stripe**, pulsa **Preparar pago de prueba**. En la web se muestra el formulario en el balance. En la app móvil, pulsa **Abrir Stripe Checkout**.
+2. Desde la cuenta que tiene una deuda, pulsa **Pagar … con Stripe (prueba)** en la propuesta correspondiente. Comprueba que, por ejemplo, una deuda de **100 €** abre Checkout con **100 €**. En la app móvil, pulsa **Abrir Stripe Checkout**.
 3. Usa `4242 4242 4242 4242`, una fecha futura y un CVC de tres cifras. La web comprueba el pago al completarlo. Si vuelves desde el navegador en la app móvil, pulsa **Comprobar pago**. Debe aparecer «Stripe ha confirmado el pago de prueba». [Tarjetas de prueba de Stripe](https://docs.stripe.com/testing)
 4. Repite con `4000 0000 0000 0002` para probar un rechazo. La pantalla original debe seguir mostrando el pago sin confirmar. Comprueba en ambos casos que el saldo del viaje conserva sus importes.
 
-El servidor lee el estado directamente de Stripe y solo lo muestra a la cuenta que creó la sesión. La redirección de Checkout sirve para volver a la app. Para esta demostración de solo lectura no hay entrega de producto ni cambios de saldo que dependan de un webhook.
+Stripe exige un mínimo de **0,50 €** para un pago con tarjeta en euros. El servidor lee el estado directamente de Stripe y solo lo muestra a la cuenta que creó la sesión. Para esta demostración no hay entrega de producto ni cambios de saldo que dependan de un webhook. [Límites de Stripe por moneda](https://docs.stripe.com/currencies#minimum-and-maximum-charge-amounts)

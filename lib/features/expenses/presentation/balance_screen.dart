@@ -403,6 +403,7 @@ class _BalanceScreenState extends State<BalanceScreen>
                       ),
                     for (final row in data.proposals)
                       Card(
+                        key: ValueKey((row['payer_id'], row['recipient_id'])),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -433,14 +434,19 @@ class _BalanceScreenState extends State<BalanceScreen>
                                   ),
                                 ),
                               ),
+                            if (stripeDemoEnabled &&
+                                canAct &&
+                                row['payer_id'] == access.backend.user)
+                              StripeDemoPanel(
+                                backend: access.backend,
+                                tripId: access.id,
+                                recipientId: row['recipient_id'] as String,
+                                amountCents: row['amount_cents'] as int,
+                              ),
                           ],
                         ),
                       ),
                     const SizedBox(height: 20),
-                    if (stripeDemoEnabled && !access.backend.preview) ...[
-                      StripeDemoPanel(backend: access.backend),
-                      const SizedBox(height: 20),
-                    ],
                     Text('Historial de pagos', style: display(27)),
                     if (data.payments.isEmpty)
                       const JournalRow(
