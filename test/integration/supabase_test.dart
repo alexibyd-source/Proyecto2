@@ -188,10 +188,11 @@ void main() {
         {'user_id': id, 'amount_cents': amount};
     Future<String> expense(SupabaseClient client, String title, String payer,
             int amount, List<Map<String, dynamic>> splits,
-            {String? id}) =>
-        client.rpc<String>('save_expense', params: {
+            {String? id, String? requestId}) =>
+        client.rpc<String>(requestId == null ? 'save_expense' : 'create_expense',
+            params: {
           'p_trip': trip,
-          'p_id': id,
+          if (requestId == null) 'p_id': id else 'p_request_id': requestId,
           'p_title': title,
           'p_paid_by': payer,
           'p_amount': amount,
@@ -199,8 +200,26 @@ void main() {
           'p_category': 'otros',
           'p_splits': splits
         });
-    final sample = await expense(lucia, 'Redondeo', luciaId, 1000,
-        [share(anaId, 334), share(marcosId, 333), share(luciaId, 333)]);
+    final requestId = newOperationId();
+    final roundedShares = [
+      share(anaId, 334),
+      share(marcosId, 333),
+      share(luciaId, 333)
+    ];
+    Future<String> createSample() => expense(lucia, 'Redondeo', luciaId, 1000,
+        roundedShares, requestId: requestId);
+    await expectLater(
+        expense(lucia, 'Incorrecto', luciaId, 2000, [share(luciaId, 1999)],
+            requestId: requestId),
+        throwsA(isA<PostgrestException>()));
+    final retries = await Future.wait([createSample(), createSample()]);
+    final sample = retries.first;
+    expect(retries.last, sample);
+    await expectLater(
+        expense(lucia, 'Otro concepto', luciaId, 1000, roundedShares,
+            requestId: requestId),
+        throwsA(isA<PostgrestException>().having(
+            (error) => error.message, 'mensaje', contains('ya se guardó'))));
     final persisted = await lucia
         .from('expense_splits')
         .select('amount_cents')
@@ -225,6 +244,8 @@ void main() {
         hasLength(1));
     await lucia.rpc<void>('delete_trip_item',
         params: {'p_trip': trip, 'p_kind': 'expense', 'p_id': sample});
+    expect(await createSample(), sample);
+    expect(await lucia.from('expenses').select().eq('trip_id', trip), isEmpty);
     await expense(ana, 'Alojamiento', anaId, 12000,
         [share(anaId, 4000), share(marcosId, 4000), share(luciaId, 4000)]);
     await expense(lucia, 'Transporte', marcosId, 3000,

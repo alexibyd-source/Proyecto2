@@ -14,6 +14,9 @@ String get authRedirect =>
     kIsWeb ? Uri.base.resolve('./').toString() : 'viajeencomun://auth/callback';
 const documentBucket = 'trip-documents';
 const tripCoverBucket = 'trip-covers';
+const sessionExpiredMessage = 'Tu sesión ha caducado. Vuelve a iniciar sesión.';
+const sessionMissingMessage =
+    'No se pudo recuperar tu sesión. Vuelve a iniciar sesión.';
 
 String newOperationId() {
   final random = Random.secure();
@@ -24,6 +27,8 @@ String newOperationId() {
 }
 
 class Backend {
+  const Backend();
+
   SupabaseClient get client => Supabase.instance.client;
   bool get preview => false;
   String get user => client.auth.currentUser!.id;
@@ -143,7 +148,7 @@ class Backend {
     final session = client.auth.currentSession;
     if (session == null) {
       throw const AuthException(
-        'Tu sesión ha caducado. Vuelve a identificarte.',
+        sessionExpiredMessage,
         code: 'session_not_found',
       );
     }
@@ -161,7 +166,7 @@ class Backend {
     );
     if (status == 401) {
       throw const AuthException(
-        'Tu sesión ha caducado. Vuelve a identificarte.',
+        sessionExpiredMessage,
         code: 'session_not_found',
       );
     }
@@ -177,12 +182,20 @@ class Backend {
 
 bool expiredSession(Object error) => switch (error) {
   PostgrestException(code: 'PGRST301' || 'PGRST303') => true,
-  AuthException(code: 'session_not_found' || 'refresh_token_not_found') => true,
+  AuthException(
+    code: 'session_expired' ||
+        'session_missing' ||
+        'session_not_found' ||
+        'refresh_token_not_found',
+  ) =>
+    true,
   StorageException(statusCode: '401') => true,
   _ => false,
 };
 
 String errorText(Object error) => switch (error) {
+  AuthException(code: 'session_missing') => sessionMissingMessage,
+  _ when expiredSession(error) => sessionExpiredMessage,
   AuthException() => switch (error.code) {
     'invalid_credentials' => 'El correo o la contraseña son incorrectos.',
     'email_not_confirmed' => 'Confirma tu correo antes de iniciar sesión.',
@@ -194,8 +207,6 @@ String errorText(Object error) => switch (error) {
           ? 'Abre el enlace en el navegador donde lo solicitaste. Si ya confirmaste tu correo, inicia sesión con tu contraseña.'
           : error.message,
   },
-  PostgrestException(code: 'PGRST301' || 'PGRST303') =>
-    'Tu sesión ha caducado. Vuelve a identificarte.',
   PostgrestException(code: '23503') =>
     'El pagador y los participantes deben pertenecer al viaje.',
   PostgrestException(code: '23505') =>

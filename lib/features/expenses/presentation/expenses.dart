@@ -186,6 +186,7 @@ class _ExpenseEditorState extends State<ExpenseEditor> {
   final participants = <String>[];
   final values = <String, String>{};
   final form = GlobalKey<FormState>();
+  late final creationRequestId = widget.row == null ? newOperationId() : null;
   bool busy = false;
   Object? failure;
 
@@ -236,18 +237,25 @@ class _ExpenseEditorState extends State<ExpenseEditor> {
       failure = null;
     });
     try {
-      await widget.access.rpc('save_expense', {
-        'p_id': widget.row?['id'],
-        'p_title': title,
-        'p_amount': total,
-        'p_date': dateKey(date),
-        'p_category': category,
-        'p_paid_by': payer,
-        'p_splits': [
-          for (var index = 0; index < participants.length; index++)
-            {'user_id': participants[index], 'amount_cents': shares[index]},
-        ],
-      });
+      final requestId = creationRequestId;
+      await widget.access.rpc(
+        requestId == null ? 'save_expense' : 'create_expense',
+        {
+          if (requestId == null)
+            'p_id': widget.row!['id']
+          else
+            'p_request_id': requestId,
+          'p_title': title,
+          'p_amount': total,
+          'p_date': dateKey(date),
+          'p_category': category,
+          'p_paid_by': payer,
+          'p_splits': [
+            for (var index = 0; index < participants.length; index++)
+              {'user_id': participants[index], 'amount_cents': shares[index]},
+          ],
+        },
+      );
       if (mounted) Navigator.pop(context, true);
     } catch (error) {
       if (mounted) setState(() => failure = error);

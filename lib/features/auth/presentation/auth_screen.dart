@@ -203,6 +203,11 @@ class _AuthScreenState extends State<AuthScreen> {
               ],
             ),
           ),
+          if (widget.notice != null && message == null)
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: Semantics(liveRegion: true, child: Text(widget.notice!)),
+            ),
           const SizedBox(height: 26),
           if (!widget.recovery && mode == AuthMode.signUp) ...[
             KeyedSubtree(
@@ -269,10 +274,10 @@ class _AuthScreenState extends State<AuthScreen> {
             const SizedBox(height: 14),
           ],
           if (busy) const LinearProgressIndicator(),
-          if (message != null || widget.notice != null)
+          if (message != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: Text(message ?? widget.notice!),
+              child: Text(message!),
             ),
           JournalButton.icon(
             onPressed: busy ? null : submit,

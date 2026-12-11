@@ -54,8 +54,11 @@ class TripAccess {
       if (path != null) {
         try {
           await backend.removeFile(path);
-        } catch (_) {
-          if (context.mounted) {
+        } catch (error) {
+          if (!context.mounted) return;
+          if (expiredSession(error)) {
+            showOperationError(context, error);
+          } else {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: const Text(
@@ -68,7 +71,7 @@ class TripAccess {
                       await backend.removeFile(path);
                     } catch (error) {
                       if (context.mounted) {
-                        showMessage(context, errorText(error));
+                        showOperationError(context, error);
                       }
                     }
                   },
@@ -80,7 +83,7 @@ class TripAccess {
       }
       await refresh();
     } catch (error) {
-      if (context.mounted) showMessage(context, errorText(error));
+      if (context.mounted) showOperationError(context, error);
       await refresh();
     }
   }
@@ -240,7 +243,7 @@ class _TripScreenState extends State<TripScreen> with WidgetsBindingObserver {
       }
       await refresh();
     } catch (error) {
-      if (mounted) showMessage(context, errorText(error));
+      if (mounted) showOperationError(context, error);
     } finally {
       if (mounted) setState(() => managing = false);
     }

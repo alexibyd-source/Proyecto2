@@ -18,6 +18,7 @@ macos/Pods/
 ios/Pods/
 
 # Secrets
+/pruebas-locales/
 .env
 .env.*
 supabase/.env

@@ -11,13 +11,14 @@ import '../features/auth/presentation/auth_screen.dart';
 import '../features/trips/presentation/trips_screen.dart';
 
 class TravelApp extends StatefulWidget {
-  const TravelApp({super.key});
+  const TravelApp({super.key, this.backend = const Backend()});
+
+  final Backend backend;
   @override
   State<TravelApp> createState() => _TravelAppState();
 }
 
 class _TravelAppState extends State<TravelApp> {
-  final backend = Backend();
   late final StreamSubscription<AuthState> subscription;
   final messenger = GlobalKey<ScaffoldMessengerState>();
   String? user;
@@ -27,34 +28,43 @@ class _TravelAppState extends State<TravelApp> {
   @override
   void initState() {
     super.initState();
-    user = backend.client.auth.currentUser?.id;
-    subscription = backend.client.auth.onAuthStateChange.listen(
+    final auth = widget.backend.client.auth;
+    user = auth.currentUser?.id;
+    subscription = auth.onAuthStateChange.listen(
       (change) {
         final next = change.session?.user.id;
         final recovering = change.event == AuthChangeEvent.passwordRecovery;
-        if (next == user && !recovering) return;
+        final notice = switch (change.signOutReason) {
+          SignOutReason.sessionExpired => sessionExpiredMessage,
+          SignOutReason.sessionMissing => sessionMissingMessage,
+          _ => null,
+        };
+        if (next == user && !recovering && notice == null) return;
         if (next != user) messenger.currentState?.clearSnackBars();
         setState(() {
           user = next;
           recovery = recovering;
+          authNotice = notice;
         });
       },
       onError: (Object failure) {
         if (!mounted) return;
-        final expired =
-            user != null && backend.client.auth.currentSession == null;
-        setState(() {
-          authNotice = expired
-              ? 'Tu sesión ha caducado. Vuelve a identificarte.'
-              : errorText(failure);
-          if (expired) {
-            user = null;
-            recovery = false;
-          }
-        });
-        messenger.currentState?.showSnackBar(
-          SnackBar(content: Text(authNotice!)),
-        );
+        final lostSession = user != null && auth.currentSession == null;
+        final notice = lostSession && !expiredSession(failure)
+            ? sessionExpiredMessage
+            : errorText(failure);
+        if (lostSession || user == null || recovery) {
+          if (lostSession) messenger.currentState?.clearSnackBars();
+          setState(() {
+            authNotice = notice;
+            if (lostSession) {
+              user = null;
+              recovery = false;
+            }
+          });
+          return;
+        }
+        messenger.currentState?.showSnackBar(SnackBar(content: Text(notice)));
       },
     );
   }
@@ -80,7 +90,7 @@ class _TravelAppState extends State<TravelApp> {
       themeMode: mode,
       home: user == null || recovery
           ? AuthScreen(
-              backend: backend,
+              backend: widget.backend,
               recovery: recovery,
               notice: authNotice,
               onRecovered: () => setState(() {
@@ -88,7 +98,7 @@ class _TravelAppState extends State<TravelApp> {
                 authNotice = null;
               }),
             )
-          : TripsScreen(backend: backend),
+          : TripsScreen(backend: widget.backend),
     ),
   );
 }

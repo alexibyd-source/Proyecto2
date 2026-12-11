@@ -239,7 +239,7 @@ class _BalanceScreenState extends State<BalanceScreen>
         );
       }
     } catch (error) {
-      if (mounted) showMessage(context, errorText(error));
+      if (mounted) showOperationError(context, error);
     } finally {
       if (mounted) setState(() => _resolving = false);
       if (confirmed == true) await _refresh();

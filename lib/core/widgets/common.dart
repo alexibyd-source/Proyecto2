@@ -45,6 +45,31 @@ void showMessage(BuildContext context, String message) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
 }
 
+const _reidentifyLabel = 'Volver a iniciar sesión';
+
+Future<void> _reidentify(BuildContext context) async {
+  try {
+    await const Backend().client.auth.signOut();
+  } catch (failure) {
+    if (context.mounted) showMessage(context, errorText(failure));
+  }
+}
+
+void showOperationError(BuildContext context, Object error) {
+  final messenger = ScaffoldMessenger.of(context);
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(errorText(error)),
+      action: expiredSession(error)
+          ? SnackBarAction(
+              label: _reidentifyLabel,
+              onPressed: () => unawaited(_reidentify(messenger.context)),
+            )
+          : null,
+    ),
+  );
+}
+
 Widget emptyList(IconData icon, String message) => ListView(
   children: [
     const SizedBox(height: 55),
@@ -62,14 +87,8 @@ class ReidentifyButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => JournalButton.link(
-    onPressed: () async {
-      try {
-        await Backend().client.auth.signOut();
-      } catch (failure) {
-        if (context.mounted) showMessage(context, errorText(failure));
-      }
-    },
-    child: const Text('Volver a iniciar sesión'),
+    onPressed: () => _reidentify(context),
+    child: const Text(_reidentifyLabel),
   );
 }
 

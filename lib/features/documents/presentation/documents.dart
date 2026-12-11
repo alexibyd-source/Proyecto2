@@ -105,7 +105,7 @@ class _DocumentsState extends State<Documents> {
       }
       await access.refresh();
     } catch (error) {
-      if (mounted) showMessage(context, errorText(error));
+      if (mounted) showOperationError(context, error);
     } finally {
       progress.dispose();
       if (mounted) setState(() => picking = false);
@@ -173,7 +173,7 @@ class _DocumentsState extends State<Documents> {
         );
       }
     } catch (error) {
-      if (mounted) showMessage(context, errorText(error));
+      if (mounted) showOperationError(context, error);
     } finally {
       if (mounted) setState(() => opening = null);
     }
